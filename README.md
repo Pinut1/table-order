@@ -40,5 +40,5 @@ node dev-server.mjs        # http://localhost:8790 — GEMINI_API_KEY가 있으�
 배포: `flutter build web --release` 후 Vercel에 `build/web`(정적)과 `api/`(함수)를 올립니다. 환경변수 `GEMINI_API_KEY`, 선택 `GEMINI_MODEL`.
 
 ## 만든 방식
-AI 코딩 도구(Claude Code)와 함께 만들었습니다. 요구사항과 설계는 제가 정하고, 테스트와 실제 화면 확인으로 검증했습니다.
+AI 코딩 도구(Claude Code)와 함께 만들었습니다. 무엇을 만들지(테이블오더·다국어·AI 추천)는 제가 정하고, 구현 결과는 테스트와 실제 화면으로 확인했습니다.
 메뉴 기본 번역(영어·베트남어)도 AI가 만든 번역이라, 실서비스라면 원어민 검수가 필요합니다.
