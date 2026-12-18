@@ -41,7 +41,7 @@ export default async function handler(req, res, deps = {}) {
   const query = body.query.trim().slice(0, 200);
   const lang = LANG_NAMES[body.lang] ? body.lang : 'ko';
   if (!query) return res.status(400).json({ error: 'empty_query' });
-  if (!allow(clientIp(req), { limit: 10 })) return res.status(429).json({ error: 'rate_limited' });
+  if (!allow(`recommend:${clientIp(req)}`, { limit: 10 })) return res.status(429).json({ error: 'rate_limited' });
 
   try {
     const raw = await generateJson({ ...buildRecommendPrompt(query, lang), schema: SCHEMA, ...deps });

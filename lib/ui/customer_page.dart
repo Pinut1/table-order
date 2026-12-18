@@ -34,7 +34,13 @@ class _CustomerPageState extends ConsumerState<CustomerPage> {
             children: [
               Text(t.loadFailed),
               const SizedBox(height: 8),
-              FilledButton.tonal(onPressed: () => ref.invalidate(menuProvider), child: Text(t.retry)),
+              FilledButton.tonal(
+                onPressed: () {
+                  ref.invalidate(menuProvider);
+                  ref.invalidate(menuTextsProvider(lang));
+                },
+                child: Text(t.retry),
+              ),
             ],
           ),
         );
@@ -79,7 +85,7 @@ class _CustomerPageState extends ConsumerState<CustomerPage> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 sliver: SliverGrid.builder(
                   gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 280,
+                    maxCrossAxisExtent: MediaQuery.sizeOf(context).width < 520 ? 520 : 280,
                     mainAxisExtent: _cardHeight(context, lang),
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
@@ -91,7 +97,7 @@ class _CustomerPageState extends ConsumerState<CustomerPage> {
             ],
           ),
         ),
-        _CartBar(texts: texts),
+        const _CartBar(),
       ],
     );
   }
@@ -115,8 +121,8 @@ double _cardHeight(BuildContext context, String lang) {
       line(theme.titleMedium) +
       (lang == 'ko' ? 0 : line(theme.bodySmall)) +
       3 * line(theme.bodySmall) +
-      (line(theme.titleSmall) > 48 ? line(theme.titleSmall) : 48); // 가격 줄 = 글자와 버튼 터치 영역(최소 48) 중 큰 쪽
-  const fixed = 8 /* Card margin */ + 24 /* padding */ + 6 + 4 /* 간격 */ + 4 /* 여유 */;
+      (line(theme.titleSmall) > 36 ? line(theme.titleSmall) : 36); // 가격 줄 = 글자와 수량 버튼(36) 중 큰 쪽
+  const fixed = 8 /* Card margin */ + 24 /* padding */ + 6 + 4 /* 간격 */ + 10 /* 이모지·성조 글자 여유 */;
   return fixed + text;
 }
 
@@ -231,6 +237,7 @@ class _QtyButton extends StatelessWidget {
     iconSize: 24,
     padding: EdgeInsets.zero,
     constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+    style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
     onPressed: onPressed,
   );
 }
@@ -253,7 +260,10 @@ class _AskBoxState extends ConsumerState<_AskBox> {
     super.dispose();
   }
 
-  void _ask() => ref.read(recommendProvider.notifier).ask(_ctrl.text);
+  void _ask() {
+    FocusScope.of(context).unfocus(); // 휴대폰 키보드를 내려 추천 결과가 보이게
+    ref.read(recommendProvider.notifier).ask(_ctrl.text);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -337,8 +347,7 @@ class _AskBoxState extends ConsumerState<_AskBox> {
 }
 
 class _CartBar extends ConsumerWidget {
-  const _CartBar({required this.texts});
-  final MenuTexts texts;
+  const _CartBar();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -369,6 +378,7 @@ class _CartBar extends ConsumerWidget {
                 onPressed: () => showModalBottomSheet<void>(
                   context: context,
                   isScrollControlled: true,
+                  useSafeArea: true,
                   showDragHandle: true,
                   builder: (_) => const _CartSheet(),
                 ),
@@ -406,10 +416,9 @@ class _CartSheet extends ConsumerWidget {
       final order = await checkout.submit();
       if (order != null) {
         if (context.mounted) navigator.pop();
-        messenger.showSnackBar(SnackBar(content: Text(t.orderPlaced(order.shortCode))));
-      } else if (checkout.lastFailed) {
-        messenger.showSnackBar(SnackBar(content: Text(t.orderFailed)));
+        if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(t.orderPlaced(order.shortCode))));
       }
+      // 실패는 스낵바 대신 시트 안(주문 버튼 위)에 표시한다 — 열린 시트가 스낵바를 가리기 때문
     }
 
     return Padding(
@@ -464,6 +473,15 @@ class _CartSheet extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
+          if (checkout.hasError)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                t.orderFailed,
+                key: const Key('order-error'),
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ),
           FilledButton(
             key: const Key('submit-order'),
             // 주문 중에도 버튼은 눌린다 — 연타는 CheckoutNotifier와 idempotency 키가 막는다

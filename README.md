@@ -37,7 +37,7 @@ assets/          menu.json (앱과 서버가 같이 쓰는 메뉴 원본), menu_
 flutter test               # 저장소·위젯 테스트 22개 (연타 시 주문 1건, 360px·글자 130%에서 카드 잘림 없음, 실패 후 재주문 키 등)
 npm test                   # API 테스트 20개 (LLM 응답 검증, JSON 추출, 대체 추천, 호출 제한, 메서드·파라미터 검증)
 flutter build web --release
-node dev-server.mjs        # http://localhost:8790 — GEMINI_API_KEY가 있으면 AI, 없으면 대체 동작
+node dev-server.mjs        # http://localhost:8790 — OLLAMA_API_KEY(또는 GEMINI_API_KEY)가 있으면 AI, 없으면 대체 동작
 ```
 
 배포: `flutter build web --release` 후 Vercel에 `build/web`(정적)과 `api/`(함수)를 올립니다.

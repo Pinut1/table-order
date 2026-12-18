@@ -12,7 +12,13 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(
-      overrides: [orderRepositoryProvider.overrideWithValue(LocalOrderRepository(prefs))],
+      overrides: [
+        orderRepositoryProvider.overrideWith((ref) {
+          final repo = LocalOrderRepository(prefs);
+          ref.onDispose(repo.dispose);
+          return repo;
+        }),
+      ],
       child: const TableOrderApp(),
     ),
   );

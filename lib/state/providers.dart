@@ -38,18 +38,31 @@ class LangNotifier extends Notifier<String> {
 
 final langProvider = NotifierProvider<LangNotifier, String>(LangNotifier.new);
 
+/// AI 번역 재시도 횟수 (언어별). 성공하면 0으로.
+final _translateRetries = <String, int>{};
+const _maxTranslateRetries = 3;
+
 /// 언어별 메뉴 글자: 한국어는 원문, 그 외는 AI 번역 → 실패하면 앱에 든 기본 번역.
-final menuTextsProvider = FutureProvider.family<MenuTexts, String>((ref, lang) async {
+/// autoDispose: 화면에서 안 보는 언어는 정리되어 재시도 타이머도 같이 멈춘다.
+final menuTextsProvider = FutureProvider.autoDispose.family<MenuTexts, String>((ref, lang) async {
   final menu = await ref.watch(menuProvider.future);
   if (lang == 'ko') {
     return MenuTexts(TextSource.original, {for (final i in menu.items) i.id: LocalizedText(i.name, i.description)});
   }
   final ai = await ref.read(aiApiProvider).translate(lang);
-  if (ai != null) return MenuTexts(TextSource.ai, ai);
+  if (ai != null) {
+    _translateRetries.remove(lang);
+    return MenuTexts(TextSource.ai, ai);
+  }
 
-  // AI 번역이 잠깐 안 됐던 것일 수 있으니, 기본 번역을 보여 주되 1분 뒤 다시 시도한다
-  final retry = Timer(const Duration(minutes: 1), ref.invalidateSelf);
-  ref.onDispose(retry.cancel);
+  // AI 번역이 잠깐 안 됐던 것일 수 있으니 기본 번역을 보여 주고 1·2·4분 뒤 다시 시도한다 (최대 3번).
+  // 키가 없거나 계속 실패하면 거기서 멈춘다 — 매장 태블릿 여러 대가 같은 IP로 계속 부르지 않게.
+  final attempt = _translateRetries[lang] ?? 0;
+  if (ref.mounted && attempt < _maxTranslateRetries) {
+    _translateRetries[lang] = attempt + 1;
+    final retry = Timer(Duration(minutes: 1 << attempt), ref.invalidateSelf);
+    ref.onDispose(retry.cancel);
+  }
 
   final raw = jsonDecode(await rootBundle.loadString('assets/menu_i18n.json', cache: false)) as Map<String, dynamic>;
   final table = raw[lang] as Map<String, dynamic>? ?? const {};
@@ -72,6 +85,20 @@ class CartNotifier extends Notifier<Map<String, int>> {
   }
 
   void clear() => state = const {};
+
+  /// 주문한 수량만큼만 뺀다. 주문을 보내는 동안 손님이 더 담은 것은 남는다.
+  void subtract(Map<String, int> ordered) {
+    final next = {...state};
+    ordered.forEach((id, qty) {
+      final left = (next[id] ?? 0) - qty;
+      if (left > 0) {
+        next[id] = left;
+      } else {
+        next.remove(id);
+      }
+    });
+    state = next;
+  }
 }
 
 final cartProvider = NotifierProvider<CartNotifier, Map<String, int>>(CartNotifier.new);
@@ -98,36 +125,51 @@ class CheckoutNotifier extends Notifier<AsyncValue<Order?>> {
   AsyncValue<Order?> build() {
     _key = _uuid.v4();
     ref.listen(cartProvider, (prev, next) {
-      if (!state.isLoading) _key = _uuid.v4();
+      // 보내는 중에 바뀌면 지금 키는 보낸 장바구니 몫이니 표시만 해 두고, 끝난 뒤 새 키를 만든다
+      if (state.isLoading) {
+        _changedWhileSending = true;
+      } else {
+        _key = _uuid.v4();
+      }
     });
     return const AsyncData(null);
   }
+
+  bool _changedWhileSending = false;
 
   bool get lastFailed => state.hasError;
   String get currentKey => _key; // 테스트용
 
   Future<Order?> submit() async {
-    if (state.isLoading) return null; // 버튼 연타
-    final menu = await ref.read(menuProvider.future);
+    if (state.isLoading) return null; // 버튼 연타 — await 전에 바로 loading으로 바꿔서 두 번째 탭이 여기서 걸린다
     final cart = ref.read(cartProvider);
     if (cart.isEmpty) return null;
-    final lines = [
-      for (final e in cart.entries)
-        if (menu.byId(e.key) case final item?)
-          OrderLine(itemId: item.id, nameKo: item.name, unitPrice: item.price, qty: e.value),
-    ];
-    if (lines.isEmpty) return null; // 장바구니에 없어진 메뉴만 남은 경우
     state = const AsyncLoading();
+    _changedWhileSending = false;
     try {
+      final menu = await ref.read(menuProvider.future);
+      final lines = [
+        for (final e in cart.entries)
+          if (menu.byId(e.key) case final item?)
+            OrderLine(itemId: item.id, nameKo: item.name, unitPrice: item.price, qty: e.value),
+      ];
+      if (lines.isEmpty) {
+        state = const AsyncData(null); // 장바구니에 없어진 메뉴만 남은 경우
+        return null;
+      }
       final order = await ref
           .read(orderRepositoryProvider)
           .submit(idempotencyKey: _key, table: menu.table, lines: lines);
+      if (!ref.mounted) return order;
       _key = _uuid.v4();
-      ref.read(cartProvider.notifier).clear();
+      ref.read(cartProvider.notifier).subtract({for (final l in lines) l.itemId: l.qty});
       state = AsyncData(order);
       return order;
     } catch (e, st) {
-      state = AsyncError(e, st); // 키는 그대로 → 다시 눌러도 같은 주문
+      if (!ref.mounted) return null;
+      // 같은 장바구니로 다시 누르면 같은 키(= 같은 주문), 보내는 동안 장바구니가 바뀌었으면 새 주문이므로 새 키
+      if (_changedWhileSending) _key = _uuid.v4();
+      state = AsyncError(e, st);
       return null;
     }
   }
@@ -142,13 +184,19 @@ class RecommendNotifier extends Notifier<AsyncValue<Recommendation?>> {
   @override
   AsyncValue<Recommendation?> build() {
     ref.watch(langProvider);
+    _generation++;
     return const AsyncData(null);
   }
 
+  int _generation = 0;
+
   Future<void> ask(String query) async {
     if (query.trim().isEmpty || state.isLoading) return;
+    final asked = _generation;
     state = const AsyncLoading();
-    state = await AsyncValue.guard(() => ref.read(aiApiProvider).recommend(query, ref.read(langProvider)));
+    final result = await AsyncValue.guard(() => ref.read(aiApiProvider).recommend(query, ref.read(langProvider)));
+    if (!ref.mounted || asked != _generation) return; // 기다리는 동안 언어가 바뀜 → 이전 언어 답은 버림
+    state = result;
   }
 }
 

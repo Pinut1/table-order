@@ -26,6 +26,8 @@ export async function generateJson({ system, prompt, schema, fetchImpl = fetch, 
         generationConfig: {
           temperature: 0.3,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
+          // 2.5 계열은 생각(thinking) 토큰도 출력 한도에 포함된다 — 번역·추천에는 필요 없으니 꺼서 JSON이 잘리지 않게
+          thinkingConfig: { thinkingBudget: 0 },
           responseMimeType: 'application/json',
           responseSchema: schema,
         },

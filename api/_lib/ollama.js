@@ -20,6 +20,8 @@ export async function generateJson({ system, prompt, schema, fetchImpl = fetch, 
       body: JSON.stringify({
         model,
         stream: false,
+        // 생각(reasoning) 모델은 생각 토큰도 출력 한도를 쓴다 — 번역·추천엔 필요 없으니 꺼서 답(JSON)이 비거나 잘리지 않게
+        think: false,
         options: { temperature: 0.3, num_predict: MAX_OUTPUT_TOKENS },
         messages: [
           {
@@ -41,24 +43,35 @@ export async function generateJson({ system, prompt, schema, fetchImpl = fetch, 
   }
 }
 
-// 답이 JSON 그대로 오지 않을 때: 통째로 → ```json 블록 → 중괄호 짝이 맞는 첫 객체 순서로 시도한다.
-// (설명문에 { } 가 섞여 있어도 문자열 안의 괄호는 세지 않는다)
+// 답이 JSON 그대로 오지 않을 때: 통째로 → ```json 블록들 → 중괄호 짝이 맞는 객체들 순서로 시도한다.
+// 대부분은 첫 단계에서 끝나므로 뒤 단계는 필요할 때만 계산한다.
+// 객체가 여러 개면 가장 긴 것을 답으로 본다 (설명문 속 작은 예시 {"id":"x"}보다 실제 답이 길다).
 export function extractJson(text) {
   if (typeof text !== 'string' || !text.trim()) throw new AiUnavailable('ollama: empty response');
-  const candidates = [text.trim()];
-  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fence) candidates.push(fence[1].trim());
+  const whole = parseObject(text.trim());
+  if (whole) return whole;
+  for (const m of text.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)) {
+    const v = parseObject(m[1].trim());
+    if (v) return v;
+  }
+  let best = null, bestLen = 0;
   for (let i = text.indexOf('{'); i >= 0; i = text.indexOf('{', i + 1)) {
     const end = matchBrace(text, i);
-    if (end > 0) candidates.push(text.slice(i, end + 1));
+    if (end < 0 || end - i + 1 <= bestLen) continue;
+    const v = parseObject(text.slice(i, end + 1));
+    if (v) { best = v; bestLen = end - i + 1; }
   }
-  for (const c of candidates) {
-    try {
-      const v = JSON.parse(c);
-      if (v && typeof v === 'object' && !Array.isArray(v)) return v;
-    } catch { /* 다음 후보 */ }
-  }
+  if (best) return best;
   throw new AiUnavailable('ollama: no JSON object in response');
+}
+
+function parseObject(s) {
+  try {
+    const v = JSON.parse(s);
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 function matchBrace(s, start) {

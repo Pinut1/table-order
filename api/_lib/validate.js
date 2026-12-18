@@ -32,7 +32,7 @@ export function validateRecommendation(menu, result, max = 3) {
 // AI를 못 쓸 때의 대체 추천: 질문 속 단어를 태그로 바꿔 점수 매기기
 const KEYWORDS = {
   spicy: ['매운', '맵', '얼큰', 'spicy', 'hot', ' cay'],
-  mild: ['안 매운', '안매운', '안 맵', '안맵', '맵지 않', '맵지않', '순한', '담백', 'mild', 'not spicy', 'not hot',
+  mild: ['안 매운', '안매운', '안 매워', '안매워', '안 맵', '안맵', '맵지 않', '맵지않', '순한', '담백', 'mild', 'not spicy', 'not hot',
     'no spice', 'không cay', 'ít cay', 'không quá cay'],
   vegetarian: ['채식', '고기 없', '비건', 'vegetarian', 'vegan', 'no meat', 'chay'],
   cold: ['시원', '차가운', '더워', 'cold', 'cool', 'lạnh', 'mát'],

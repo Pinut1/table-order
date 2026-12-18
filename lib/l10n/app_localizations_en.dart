@@ -63,7 +63,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get total => 'Total';
 
   @override
-  String get askHint => 'What would you like? e.g. something filling, not spicy';
+  String get askHint =>
+      'What would you like? e.g. something filling, not spicy';
 
   @override
   String get askButton => 'Suggest';
@@ -75,7 +76,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keywordPick => 'Keyword picks (AI offline)';
 
   @override
-  String get noPick => 'Couldn\'t find a match. Could you try asking differently?';
+  String get noPick =>
+      'Couldn\'t find a match. Could you try asking differently?';
 
   @override
   String get rateLimited => 'Please try again in a moment';

@@ -60,4 +60,26 @@ void main() {
     SharedPreferences.setMockInitialValues({'orders.v1': '[{"id":1}]'});
     expect(await (await _repo()).watch().first, isEmpty);
   });
+
+  test('다른 키 주문 둘이 동시에 와도, 주문과 상태 변경이 겹쳐도 하나도 잃지 않는다', () async {
+    final repo = await _repo();
+    final first = await repo.submit(idempotencyKey: 'a', table: 3, lines: _lines);
+    await Future.wait([
+      repo.submit(idempotencyKey: 'b', table: 3, lines: _lines),
+      repo.submit(idempotencyKey: 'c', table: 3, lines: _lines),
+      repo.advance(first.id),
+    ]);
+    final orders = await repo.watch().first;
+    expect(orders.map((o) => o.idempotencyKey).toSet(), {'a', 'b', 'c'});
+    expect(orders.firstWhere((o) => o.id == first.id).status, OrderStatus.cooking);
+    // 다시 열어도(디스크에서 읽어도) 셋 다 있다
+    expect((await (await _repo()).watch().first).length, 3);
+  });
+
+  test('dispose 뒤에 끝난 저장은 예외 없이 무시된다', () async {
+    final repo = await _repo();
+    final pending = repo.submit(idempotencyKey: 'z', table: 3, lines: _lines);
+    repo.dispose();
+    await pending;
+  });
 }

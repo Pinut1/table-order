@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -56,7 +58,10 @@ Future<LocalOrderRepository> pumpApp(
 /// 언어 메뉴에서 [label] 선택
 Future<void> setLang(WidgetTester tester, String label) async {
   await tester.tap(find.byKey(const Key('lang-menu')));
-  await tester.pumpAndSettle();
+  // 메뉴 열림 애니메이션 — 추천 로딩 스피너가 돌면 settle이 안 되므로 프레임을 몇 번 직접 넘긴다
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
   await tester.tap(find.text(label).last);
   // 언어가 바뀌면 메뉴 글자(기본 번역 에셋)를 새로 읽는다 → 실제 비동기를 잠깐 기다린다
   for (var i = 0; i < 10; i++) {
@@ -66,7 +71,8 @@ Future<void> setLang(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-/// 화면에 보이는 메뉴 카드 설명이 받은 높이 안에 다 들어가는지 (세로로 눌려 잘리지 않는지)
+/// 화면에 보이는 메뉴 카드 설명이 받은 높이 안에 다 들어가는지 (세로로 눌려 잘리지 않는지).
+/// 최대 3줄 + 말줄임(…)은 의도한 디자인이라 여기서는 '3줄이 들어갈 자리를 받았는가'를 본다.
 void expectDescriptionsFit(WidgetTester tester) {
   final descs = find.byWidgetPredicate(
     (w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('desc-'),
@@ -76,6 +82,58 @@ void expectDescriptionsFit(WidgetTester tester) {
     final rp = e.renderObject! as RenderParagraph;
     final needed = rp.getMaxIntrinsicHeight(rp.size.width);
     expect(rp.size.height + 0.5, greaterThanOrEqualTo(needed), reason: '${e.widget.key} 잘림');
+  }
+}
+
+/// 가짜 시계에서 [future]가 끝날 때까지 조금씩 시간을 흘려보낸다
+Future<T> drive<T>(WidgetTester tester, Future<T> future) async {
+  var done = false;
+  late T value;
+  Object? error;
+  future.then((v) {
+    value = v;
+    done = true;
+  }, onError: (Object e) {
+    error = e;
+    done = true;
+  });
+  for (var i = 0; i < 100 && !done; i++) {
+    await tester.pump(const Duration(milliseconds: 10));
+  }
+  if (!done) fail('future did not complete');
+  if (error != null) throw error!;
+  return value;
+}
+
+/// 주문 저장을 테스트가 직접 끝내는 저장소 (보내는 중 상태를 만들기 위해)
+class GatedRepo extends LocalOrderRepository {
+  GatedRepo(super.prefs) : super(latency: Duration.zero);
+  final gates = <Completer<void>>[];
+  bool failNext = false;
+  final keys = <String>[];
+
+  @override
+  Future<Order> submit({required String idempotencyKey, required int table, required List<OrderLine> lines}) async {
+    keys.add(idempotencyKey);
+    final gate = Completer<void>();
+    gates.add(gate);
+    await gate.future;
+    if (failNext) {
+      failNext = false;
+      throw Exception('network');
+    }
+    return super.submit(idempotencyKey: idempotencyKey, table: table, lines: lines);
+  }
+}
+
+/// 추천 응답을 테스트가 직접 돌려주는 API
+class GatedAiApi extends FakeAiApi {
+  final pending = <Completer<Recommendation>>[];
+  @override
+  Future<Recommendation> recommend(String query, String lang) {
+    final c = Completer<Recommendation>();
+    pending.add(c);
+    return c.future;
   }
 }
 
@@ -210,7 +268,7 @@ void main() {
   testWidgets('글자 크기 130%에서도 카드 설명이 잘리지 않는다', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await pumpApp(tester, size: const Size(800, 2400));
+    await pumpApp(tester, size: const Size(360, 2400));
     await setLang(tester, 'Tiếng Việt');
     expect(tester.takeException(), isNull);
     expectDescriptionsFit(tester);
@@ -253,7 +311,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('submit-order')));
     await tester.pumpAndSettle();
-    expect(find.text('주문에 실패했어요. 다시 눌러 주세요'), findsOneWidget);
+    // 실패 안내는 시트 안에 보여야 한다 (스낵바는 열린 시트 뒤에 가려진다)
+    expect(find.byKey(const Key('order-error')).hitTestable(), findsOneWidget);
 
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
     final keyAfterFail = container.read(checkoutProvider.notifier).currentKey;
@@ -328,5 +387,82 @@ void main() {
     await tester.tap(find.byKey(const Key('confirm-reset')));
     await tester.pumpAndSettle();
     expect((await repo.watch().first).length, 0);
+  });
+
+  testWidgets('실패 후 같은 장바구니로 다시 누르면 같은 키로 다시 보내고, 주문은 1건', (tester) async {
+    late FlakyRepo repo;
+    await pumpApp(tester, repoBuilder: (prefs) => repo = FlakyRepo(prefs));
+    await tester.tap(find.byKey(const Key('menu-bibimbap')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-cart')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('submit-order')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('submit-order')));
+    await tester.pumpAndSettle();
+    expect(repo.keys.length, 2);
+    expect(repo.keys[1], repo.keys[0]);
+    expect((await repo.watch().first).length, 1);
+  });
+
+  testWidgets('보내는 중에 더 담은 메뉴는 주문이 끝나도 장바구니에 남는다', (tester) async {
+    late GatedRepo repo;
+    await pumpApp(tester, repoBuilder: (prefs) => repo = GatedRepo(prefs));
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    container.read(cartProvider.notifier).add('bibimbap');
+    final sent = container.read(checkoutProvider.notifier).submit();
+    await tester.pump();
+    container.read(cartProvider.notifier).add('cola'); // 보내는 중에 추가
+    container.read(cartProvider.notifier).add('bibimbap');
+    repo.gates.single.complete();
+    await tester.pump();
+    final order = await drive(tester, sent);
+    expect(order!.lines.single.qty, 1);
+    expect(container.read(cartProvider), {'cola': 1, 'bibimbap': 1});
+  });
+
+  testWidgets('보내는 중에 장바구니가 바뀌고 실패하면, 다음 주문은 새 키', (tester) async {
+    late GatedRepo repo;
+    await pumpApp(tester, repoBuilder: (prefs) => repo = GatedRepo(prefs));
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    final checkout = container.read(checkoutProvider.notifier);
+    container.read(cartProvider.notifier).add('bibimbap');
+    repo.failNext = true;
+    final sent = checkout.submit();
+    await tester.pump();
+    container.read(cartProvider.notifier).add('cola');
+    repo.gates.single.complete();
+    await tester.pump();
+    expect(await drive(tester, sent), isNull);
+    expect(checkout.currentKey, isNot(repo.keys.single));
+  });
+
+  testWidgets('연타: 첫 탭에서 바로 "주문 중"이 되어 두 번째 탭은 무시된다', (tester) async {
+    late GatedRepo repo;
+    await pumpApp(tester, repoBuilder: (prefs) => repo = GatedRepo(prefs));
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    container.read(cartProvider.notifier).add('bibimbap');
+    final checkout = container.read(checkoutProvider.notifier);
+    final first = checkout.submit();
+    final second = checkout.submit(); // await 없이 바로 두 번째
+    expect(await drive(tester, second), isNull);
+    await tester.pump();
+    repo.gates.single.complete();
+    await tester.pump();
+    expect(await drive(tester, first), isNotNull);
+    expect(repo.keys.length, 1);
+  });
+
+  testWidgets('추천을 기다리는 중 언어를 바꾸면, 늦게 온 이전 언어 답은 버린다', (tester) async {
+    final ai = GatedAiApi();
+    await pumpApp(tester, ai: ai);
+    await tester.enterText(find.byKey(const Key('ask-field')), '든든');
+    await tester.tap(find.byKey(const Key('ask-button')));
+    await tester.pump();
+    await setLang(tester, 'English');
+    ai.pending.single.complete(const Recommendation(fromAi: true, message: '늦게 온 한국어 답', picks: []));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('늦게 온 한국어 답'), findsNothing);
   });
 }
