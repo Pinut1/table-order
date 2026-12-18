@@ -40,7 +40,7 @@ node dev-server.mjs        # http://localhost:8790 — GEMINI_API_KEY가 있으�
 배포: `flutter build web --release` 후 Vercel에 `build/web`(정적)과 `api/`(함수)를 올립니다.
 
 LLM 공급자는 환경변수로 고릅니다 (`api/_lib/llm.js`). 키가 없으면 기본 번역·키워드 추천으로 동작합니다.
-- Ollama Cloud: `OLLAMA_API_KEY`, 선택 `OLLAMA_MODEL` (기본 `gemma4:31b`). 클라우드 모델은 structured output을 지원하지 않아 스키마를 프롬프트로 주고 응답에서 JSON을 꺼내 검증합니다.
+- Ollama Cloud: `OLLAMA_API_KEY`, 선택 `OLLAMA_MODEL` (기본 `deepseek-v4.1-flash` — gemma4:31b와 비교해 베트남어 메뉴명이 더 현지식이라 선택). 클라우드 모델은 structured output을 지원하지 않아 스키마를 프롬프트로 주고 응답에서 JSON을 꺼내 검증합니다.
 - Gemini: `GEMINI_API_KEY`, 선택 `GEMINI_MODEL`. JSON 스키마(responseSchema)로 받습니다.
 - 둘 다 있으면 `LLM_PROVIDER=ollama|gemini`로 지정.
 

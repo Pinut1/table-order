@@ -8,7 +8,7 @@ const ENDPOINT = 'https://ollama.com/api/chat';
 export async function generateJson({ system, prompt, schema, fetchImpl = fetch, env = process.env }) {
   const key = env.OLLAMA_API_KEY;
   if (!key) throw new AiUnavailable('OLLAMA_API_KEY not set');
-  const model = env.OLLAMA_MODEL || 'gemma4:31b';
+  const model = env.OLLAMA_MODEL || 'deepseek-v4.1-flash';
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 25_000);
