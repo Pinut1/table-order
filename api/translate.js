@@ -1,7 +1,7 @@
 // GET /api/translate?lang=en|vi → { lang, version, source: 'ai', items: { [id]: { name, description } } }
 // 메뉴가 바뀌지 않는 한 결과가 같으므로 CDN에 하루 캐시한다.
 import { menu, menuForPrompt, LANGS } from './_lib/menu.js';
-import { generateJson, AiUnavailable } from './_lib/gemini.js';
+import { generateJson, AiUnavailable } from './_lib/llm.js';
 import { validateTranslation } from './_lib/validate.js';
 import { allow, clientIp } from './_lib/ratelimit.js';
 

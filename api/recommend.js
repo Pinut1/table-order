@@ -1,7 +1,7 @@
 // POST /api/recommend { query, lang } → { source: 'ai'|'keyword', message, items: [{ id, reason }] }
 // AI가 실패하면 키워드 추천으로 내려가고, source로 어느 쪽인지 알려 준다.
 import { menu, menuForPrompt } from './_lib/menu.js';
-import { generateJson } from './_lib/gemini.js';
+import { generateJson } from './_lib/llm.js';
 import { validateRecommendation, keywordRecommend } from './_lib/validate.js';
 import { allow, clientIp } from './_lib/ratelimit.js';
 

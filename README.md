@@ -1,7 +1,7 @@
 # 한끼식당 테이블오더 — Flutter 데모
 
 식당 테이블 태블릿에서 주문하는 앱과 사장님(주방) 화면을 Flutter로 만든 데모입니다.
-메뉴는 LLM(Gemini)이 영어·베트남어로 번역하고, "안 매운 걸로 든든하게" 같은 말로 메뉴를 추천받을 수 있습니다.
+메뉴는 LLM(Ollama Cloud 또는 Gemini)이 영어·베트남어로 번역하고, "안 매운 걸로 든든하게" 같은 말로 메뉴를 추천받을 수 있습니다.
 
 ## 기능
 - **손님 화면**: 카테고리별 메뉴, 장바구니, 주문. `?lang=en` / `?lang=vi` 링크로 언어를 바로 정할 수 있음 (외국인 손님용 QR 가정)
@@ -25,7 +25,7 @@ lib/
   state/         Riverpod 3 Notifier/Provider (장바구니, 주문, 언어, 번역, 추천)
   ui/            손님 화면, 사장님 화면
   l10n/          ko / en / vi ARB (gen-l10n)
-api/             Vercel 함수 (Node) — Gemini 호출, 응답 검증, 호출 제한
+api/             Vercel 함수 (Node) — LLM(Ollama Cloud/Gemini) 호출, 응답 검증, 호출 제한
 assets/          menu.json (앱과 서버가 같이 쓰는 메뉴 원본), menu_i18n.json (기본 번역)
 ```
 
@@ -37,7 +37,12 @@ flutter build web --release
 node dev-server.mjs        # http://localhost:8790 — GEMINI_API_KEY가 있으면 AI, 없으면 대체 동작
 ```
 
-배포: `flutter build web --release` 후 Vercel에 `build/web`(정적)과 `api/`(함수)를 올립니다. 환경변수 `GEMINI_API_KEY`, 선택 `GEMINI_MODEL`.
+배포: `flutter build web --release` 후 Vercel에 `build/web`(정적)과 `api/`(함수)를 올립니다.
+
+LLM 공급자는 환경변수로 고릅니다 (`api/_lib/llm.js`). 키가 없으면 기본 번역·키워드 추천으로 동작합니다.
+- Ollama Cloud: `OLLAMA_API_KEY`, 선택 `OLLAMA_MODEL` (기본 `gemma4:31b`). 클라우드 모델은 structured output을 지원하지 않아 스키마를 프롬프트로 주고 응답에서 JSON을 꺼내 검증합니다.
+- Gemini: `GEMINI_API_KEY`, 선택 `GEMINI_MODEL`. JSON 스키마(responseSchema)로 받습니다.
+- 둘 다 있으면 `LLM_PROVIDER=ollama|gemini`로 지정.
 
 ## 만든 방식
 AI 코딩 도구(Claude Code)와 함께 만들었습니다. 무엇을 만들지(테이블오더·다국어·AI 추천)는 제가 정하고, 구현 결과는 테스트와 실제 화면으로 확인했습니다.

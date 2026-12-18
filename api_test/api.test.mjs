@@ -97,3 +97,32 @@ test('rate limit: 1분에 limit회까지만', () => {
   assert.equal(allow('1.2.3.4', { limit: 3, now }), false);
   assert.ok(allow('1.2.3.4', { limit: 3, now: now + 61_000 }));
 });
+
+test('provider: OLLAMA_API_KEY가 있으면 ollama, LLM_PROVIDER가 우선', async () => {
+  const { pickProvider } = await import('../api/_lib/llm.js');
+  assert.equal(pickProvider({ OLLAMA_API_KEY: 'k' }), 'ollama');
+  assert.equal(pickProvider({ OLLAMA_API_KEY: 'k', LLM_PROVIDER: 'gemini' }), 'gemini');
+  assert.equal(pickProvider({}), 'gemini');
+});
+
+test('ollama: 마크다운 펜스가 붙은 JSON도 읽고, 응답 위치는 message.content', async () => {
+  let sent;
+  const fetchImpl = async (url, init) => {
+    sent = { url, init };
+    return { ok: true, status: 200, json: async () => ({ message: { content: '```json\n{"message":"맛있어요","items":[{"id":"bibimbap","reason":"채식"}]}\n```' } }) };
+  };
+  const res = mockRes();
+  await recommend(req({ method: 'POST', body: { query: '채식', lang: 'ko' } }), res, { env: { OLLAMA_API_KEY: 'k' }, fetchImpl });
+  assert.equal(sent.url, 'https://ollama.com/api/chat');
+  assert.equal(sent.init.headers.authorization, 'Bearer k');
+  assert.equal(JSON.parse(sent.init.body).stream, false);
+  assert.equal(res.body.source, 'ai');
+  assert.deepEqual(res.body.items, [{ id: 'bibimbap', reason: '채식' }]);
+});
+
+test('ollama: JSON이 아닌 답이면 키워드 추천으로', async () => {
+  const fetchImpl = async () => ({ ok: true, status: 200, json: async () => ({ message: { content: '죄송해요, 잘 모르겠어요' } }) });
+  const res = mockRes();
+  await recommend(req({ method: 'POST', body: { query: 'spicy', lang: 'en' } }), res, { env: { OLLAMA_API_KEY: 'k' }, fetchImpl });
+  assert.equal(res.body.source, 'keyword');
+});
