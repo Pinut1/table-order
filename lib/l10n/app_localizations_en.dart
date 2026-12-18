@@ -63,8 +63,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get total => 'Total';
 
   @override
-  String get askHint =>
-      'What would you like? e.g. something filling, not spicy';
+  String get askHint => 'What would you like? e.g. something filling, not spicy';
 
   @override
   String get askButton => 'Suggest';
@@ -76,8 +75,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keywordPick => 'Keyword picks (AI offline)';
 
   @override
-  String get noPick =>
-      'Couldn\'t find a match. Could you try asking differently?';
+  String get noPick => 'Couldn\'t find a match. Could you try asking differently?';
 
   @override
   String get rateLimited => 'Please try again in a moment';
@@ -105,7 +103,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String todaySummary(int count, String total) {
-    return '$count orders · $total';
+    return 'Today: $count orders · $total';
   }
 
   @override
@@ -116,4 +114,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kitchenNote => 'The kitchen always sees Korean menu names';
+
+  @override
+  String get aiError => 'Couldn\'t load suggestions. Please try again shortly';
+
+  @override
+  String get loadFailed => 'Couldn\'t load the menu';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get resetConfirm => 'Clear all demo orders?';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get delete => 'Clear';
 }

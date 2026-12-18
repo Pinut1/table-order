@@ -31,8 +31,15 @@ export function buildTranslatePrompt(lang) {
   };
 }
 
+// CDN은 쿼리 문자열 전체로 캐시를 나눈다. ?lang=en&x=1, &x=2 … 로 캐시를 피해 LLM을 계속 부르지 못하게
+// lang(과 나중에 쓸 메뉴 버전 v) 외의 파라미터는 거절한다.
+const ALLOWED_PARAMS = new Set(['lang', 'v']);
+
 export default async function handler(req, res, deps = {}) {
-  const lang = String(req.query?.lang ?? '');
+  if (req.method && req.method !== 'GET') return res.status(405).json({ error: 'method_not_allowed' });
+  const query = req.query ?? {};
+  if (Object.keys(query).some((k) => !ALLOWED_PARAMS.has(k))) return res.status(400).json({ error: 'unknown_param' });
+  const lang = typeof query.lang === 'string' ? query.lang : '';
   if (!LANGS[lang]) return res.status(400).json({ error: 'unsupported_lang' });
   if (!allow(clientIp(req), { limit: 20 })) return res.status(429).json({ error: 'rate_limited' });
 

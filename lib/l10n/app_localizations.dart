@@ -63,8 +63,7 @@ import 'app_localizations_vi.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -72,8 +71,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -85,20 +83,15 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('ko'),
-    Locale('vi'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('ko'), Locale('vi')];
 
   /// No description provided for @customerTab.
   ///
@@ -277,7 +270,7 @@ abstract class AppLocalizations {
   /// No description provided for @todaySummary.
   ///
   /// In ko, this message translates to:
-  /// **'주문 {count}건 · 매출 {total}'**
+  /// **'오늘 주문 {count}건 · 매출 {total}'**
   String todaySummary(int count, String total);
 
   /// No description provided for @resetDemo.
@@ -297,10 +290,45 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'주방에는 항상 한국어 메뉴명으로 보여요'**
   String get kitchenNote;
+
+  /// No description provided for @aiError.
+  ///
+  /// In ko, this message translates to:
+  /// **'추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요'**
+  String get aiError;
+
+  /// No description provided for @loadFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'메뉴를 불러오지 못했어요'**
+  String get loadFailed;
+
+  /// No description provided for @retry.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 시도'**
+  String get retry;
+
+  /// No description provided for @resetConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'데모 주문을 모두 지울까요?'**
+  String get resetConfirm;
+
+  /// No description provided for @cancel.
+  ///
+  /// In ko, this message translates to:
+  /// **'취소'**
+  String get cancel;
+
+  /// No description provided for @delete.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get delete;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -309,8 +337,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'ko', 'vi'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'ko', 'vi'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

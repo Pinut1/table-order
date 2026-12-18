@@ -52,4 +52,12 @@ void main() {
     final repo = await _repo();
     expect(() => repo.submit(idempotencyKey: 'x', table: 3, lines: const []), throwsArgumentError);
   });
+
+  test('저장된 값이 깨져 있어도 앱이 죽지 않고 빈 목록으로 시작', () async {
+    SharedPreferences.setMockInitialValues({'orders.v1': '{not json'});
+    final repo = await _repo();
+    expect(await repo.watch().first, isEmpty);
+    SharedPreferences.setMockInitialValues({'orders.v1': '[{"id":1}]'});
+    expect(await (await _repo()).watch().first, isEmpty);
+  });
 }

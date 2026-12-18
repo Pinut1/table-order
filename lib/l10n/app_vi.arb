@@ -29,8 +29,14 @@
   "statusServed": "Đã phục vụ",
   "startCooking": "Bắt đầu nấu",
   "markServed": "Đã phục vụ",
-  "todaySummary": "{count} đơn · {total}",
+  "todaySummary": "Hôm nay: {count} đơn · {total}",
   "resetDemo": "Xóa đơn demo",
   "noOrders": "Chưa có đơn. Hãy thử đặt món ở màn hình khách hàng",
-  "kitchenNote": "Bếp luôn thấy tên món bằng tiếng Hàn"
+  "kitchenNote": "Bếp luôn thấy tên món bằng tiếng Hàn",
+  "aiError": "Không tải được gợi ý. Vui lòng thử lại sau",
+  "loadFailed": "Không tải được thực đơn",
+  "retry": "Thử lại",
+  "resetConfirm": "Xóa tất cả đơn demo?",
+  "cancel": "Hủy",
+  "delete": "Xóa"
 }

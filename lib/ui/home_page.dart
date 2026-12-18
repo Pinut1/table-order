@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/order.dart';
 import '../state/providers.dart';
 import 'customer_page.dart';
 import 'owner_page.dart';
@@ -24,7 +25,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final t = AppLocalizations.of(context);
     final menu = ref.watch(menuProvider).value;
     final lang = ref.watch(langProvider);
-    final waiting = ref.watch(ordersProvider).value?.where((o) => o.status.index < 2).length ?? 0;
+    final waiting = ref.watch(ordersProvider).value?.where((o) => o.status != OrderStatus.served).length ?? 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -35,9 +36,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             tooltip: 'Language',
             initialValue: lang,
             onSelected: ref.read(langProvider.notifier).set,
-            itemBuilder: (_) => [
-              for (final e in _langs.entries) PopupMenuItem(value: e.key, child: Text(e.value)),
-            ],
+            itemBuilder: (_) => [for (final e in _langs.entries) PopupMenuItem(value: e.key, child: Text(e.value))],
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(children: [const Icon(Icons.translate), const SizedBox(width: 6), Text(_langs[lang]!)]),

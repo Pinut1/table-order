@@ -16,7 +16,11 @@ class OwnerPage extends ConsumerWidget {
     final t = AppLocalizations.of(context);
     final lang = ref.watch(langProvider);
     final orders = ref.watch(ordersProvider).value ?? const <Order>[];
-    final total = orders.fold(0, (s, o) => s + o.total);
+    final now = DateTime.now();
+    final today = orders
+        .where((o) => o.createdAt.year == now.year && o.createdAt.month == now.month && o.createdAt.day == now.day)
+        .toList();
+    final total = today.fold(0, (s, o) => s + o.total);
     final labels = {
       OrderStatus.received: t.statusReceived,
       OrderStatus.cooking: t.statusCooking,
@@ -37,39 +41,69 @@ class OwnerPage extends ConsumerWidget {
       );
     }
 
-    return LayoutBuilder(builder: (context, box) {
-      final wide = box.maxWidth >= 760;
-      return ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(children: [
-            Expanded(
-              child: Text(t.todaySummary(orders.length, won(total, lang)),
-                  key: const Key('owner-summary'), style: Theme.of(context).textTheme.titleLarge),
-            ),
-            TextButton.icon(
-              icon: const Icon(Icons.delete_sweep_outlined),
-              label: Text(t.resetDemo),
-              onPressed: orders.isEmpty ? null : () => ref.read(orderRepositoryProvider).clear(),
-            ),
-          ]),
-          Text(t.kitchenNote, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 8),
-          if (orders.isEmpty)
-            Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(t.noOrders)))
-          else if (wide)
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= 760;
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final s in OrderStatus.values)
-                  Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: column(s))),
+                Expanded(
+                  child: Text(
+                    t.todaySummary(today.length, won(total, lang)),
+                    key: const Key('owner-summary'),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                TextButton.icon(
+                  icon: const Icon(Icons.delete_sweep_outlined),
+                  label: Text(t.resetDemo),
+                  onPressed: orders.isEmpty
+                      ? null
+                      : () async {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              content: Text(t.resetConfirm),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(t.cancel)),
+                                FilledButton(
+                                  key: const Key('confirm-reset'),
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: Text(t.delete),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok == true) await ref.read(orderRepositoryProvider).clear();
+                        },
+                ),
               ],
-            )
-          else
-            for (final s in OrderStatus.values) column(s),
-        ],
-      );
-    });
+            ),
+            Text(t.kitchenNote, style: Theme.of(context).textTheme.bodySmall),
+            const SizedBox(height: 8),
+            if (orders.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(32),
+                child: Center(child: Text(t.noOrders)),
+              )
+            else if (wide)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final s in OrderStatus.values)
+                    Expanded(
+                      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: column(s)),
+                    ),
+                ],
+              )
+            else
+              for (final s in OrderStatus.values) column(s),
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -88,32 +122,36 @@ class _OrderCard extends ConsumerWidget {
       OrderStatus.served => null,
     };
     return Card(
-      key: Key('order-${order.shortCode}'),
+      key: Key('order-${order.id}'),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(children: [
-              Text('#${order.shortCode}', style: theme.textTheme.titleMedium),
-              const SizedBox(width: 8),
-              Text(t.tableLabel(order.table)),
-              const Spacer(),
-              Text(DateFormat.Hm().format(order.createdAt), style: theme.textTheme.bodySmall),
-            ]),
+            Row(
+              children: [
+                Text('#${order.shortCode}', style: theme.textTheme.titleMedium),
+                const SizedBox(width: 8),
+                Text(t.tableLabel(order.table)),
+                const Spacer(),
+                Text(DateFormat.Hm().format(order.createdAt), style: theme.textTheme.bodySmall),
+              ],
+            ),
             const SizedBox(height: 6),
             for (final l in order.lines) Text('${l.nameKo} × ${l.qty}'),
             const SizedBox(height: 6),
-            Row(children: [
-              Text(won(order.total, lang), style: theme.textTheme.titleSmall),
-              const Spacer(),
-              if (action != null)
-                FilledButton.tonal(
-                  key: Key('advance-${order.shortCode}'),
-                  onPressed: () => ref.read(orderRepositoryProvider).advance(order.id),
-                  child: Text(action),
-                ),
-            ]),
+            Row(
+              children: [
+                Text(won(order.total, lang), style: theme.textTheme.titleSmall),
+                const Spacer(),
+                if (action != null)
+                  FilledButton.tonal(
+                    key: Key('advance-${order.id}'),
+                    onPressed: () => ref.read(orderRepositoryProvider).advance(order.id),
+                    child: Text(action),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

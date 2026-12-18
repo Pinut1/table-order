@@ -10,10 +10,12 @@ import 'ui/home_page.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  runApp(ProviderScope(
-    overrides: [orderRepositoryProvider.overrideWithValue(LocalOrderRepository(prefs))],
-    child: const TableOrderApp(),
-  ));
+  runApp(
+    ProviderScope(
+      overrides: [orderRepositoryProvider.overrideWithValue(LocalOrderRepository(prefs))],
+      child: const TableOrderApp(),
+    ),
+  );
 }
 
 class TableOrderApp extends ConsumerWidget {
@@ -28,10 +30,7 @@ class TableOrderApp extends ConsumerWidget {
       locale: Locale(lang),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE8642C)),
-        useMaterial3: true,
-      ),
+      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFE8642C)), useMaterial3: true),
       home: const HomePage(),
     );
   }

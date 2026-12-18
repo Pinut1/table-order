@@ -29,8 +29,14 @@
   "statusServed": "Served",
   "startCooking": "Start cooking",
   "markServed": "Mark served",
-  "todaySummary": "{count} orders · {total}",
+  "todaySummary": "Today: {count} orders · {total}",
   "resetDemo": "Clear demo orders",
   "noOrders": "No orders yet. Try ordering from the customer screen",
-  "kitchenNote": "The kitchen always sees Korean menu names"
+  "kitchenNote": "The kitchen always sees Korean menu names",
+  "aiError": "Couldn't load suggestions. Please try again shortly",
+  "loadFailed": "Couldn't load the menu",
+  "retry": "Retry",
+  "resetConfirm": "Clear all demo orders?",
+  "cancel": "Cancel",
+  "delete": "Clear"
 }

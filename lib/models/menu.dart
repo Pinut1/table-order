@@ -18,14 +18,14 @@ class MenuItem {
   final String emoji;
 
   factory MenuItem.fromJson(Map<String, dynamic> j) => MenuItem(
-        id: j['id'] as String,
-        category: j['category'] as String,
-        name: j['name'] as String,
-        description: j['description'] as String,
-        price: j['price'] as int,
-        tags: List<String>.from(j['tags'] as List),
-        emoji: j['emoji'] as String,
-      );
+    id: j['id'] as String,
+    category: j['category'] as String,
+    name: j['name'] as String,
+    description: j['description'] as String,
+    price: j['price'] as int,
+    tags: List<String>.from(j['tags'] as List),
+    emoji: j['emoji'] as String,
+  );
 }
 
 class Menu {

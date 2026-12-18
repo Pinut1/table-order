@@ -13,11 +13,11 @@ class OrderLine {
   Map<String, dynamic> toJson() => {'itemId': itemId, 'nameKo': nameKo, 'unitPrice': unitPrice, 'qty': qty};
 
   factory OrderLine.fromJson(Map<String, dynamic> j) => OrderLine(
-        itemId: j['itemId'] as String,
-        nameKo: j['nameKo'] as String,
-        unitPrice: j['unitPrice'] as int,
-        qty: j['qty'] as int,
-      );
+    itemId: j['itemId'] as String,
+    nameKo: j['nameKo'] as String,
+    unitPrice: j['unitPrice'] as int,
+    qty: j['qty'] as int,
+  );
 }
 
 class Order {
@@ -41,29 +41,29 @@ class Order {
   String get shortCode => id.substring(0, 4).toUpperCase();
 
   Order copyWith({OrderStatus? status}) => Order(
-        id: id,
-        idempotencyKey: idempotencyKey,
-        table: table,
-        lines: lines,
-        createdAt: createdAt,
-        status: status ?? this.status,
-      );
+    id: id,
+    idempotencyKey: idempotencyKey,
+    table: table,
+    lines: lines,
+    createdAt: createdAt,
+    status: status ?? this.status,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'idempotencyKey': idempotencyKey,
-        'table': table,
-        'lines': [for (final l in lines) l.toJson()],
-        'createdAt': createdAt.toIso8601String(),
-        'status': status.name,
-      };
+    'id': id,
+    'idempotencyKey': idempotencyKey,
+    'table': table,
+    'lines': [for (final l in lines) l.toJson()],
+    'createdAt': createdAt.toIso8601String(),
+    'status': status.name,
+  };
 
   factory Order.fromJson(Map<String, dynamic> j) => Order(
-        id: j['id'] as String,
-        idempotencyKey: j['idempotencyKey'] as String,
-        table: j['table'] as int,
-        lines: [for (final l in j['lines'] as List) OrderLine.fromJson(l as Map<String, dynamic>)],
-        createdAt: DateTime.parse(j['createdAt'] as String),
-        status: OrderStatus.values.byName(j['status'] as String),
-      );
+    id: j['id'] as String,
+    idempotencyKey: j['idempotencyKey'] as String,
+    table: j['table'] as int,
+    lines: [for (final l in j['lines'] as List) OrderLine.fromJson(l as Map<String, dynamic>)],
+    createdAt: DateTime.parse(j['createdAt'] as String),
+    status: OrderStatus.values.byName(j['status'] as String),
+  );
 }

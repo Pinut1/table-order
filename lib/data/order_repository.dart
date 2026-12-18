@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -24,8 +25,13 @@ abstract class OrderRepository {
 class LocalOrderRepository implements OrderRepository {
   LocalOrderRepository(this._prefs, {Duration latency = const Duration(milliseconds: 400)}) : _latency = latency {
     final raw = _prefs.getString(_key);
-    if (raw != null) {
+    if (raw == null) return;
+    // 저장된 값이 깨졌거나 예전 형식이면 앱이 켜지지도 않는 것보다 빈 목록으로 시작하는 게 낫다
+    try {
       _orders.addAll([for (final o in jsonDecode(raw) as List) Order.fromJson(o as Map<String, dynamic>)]);
+    } catch (e) {
+      debugPrint('[orders] stored data unreadable, starting empty: $e');
+      _orders.clear();
     }
   }
 
@@ -44,9 +50,21 @@ class LocalOrderRepository implements OrderRepository {
     yield* _changes.stream;
   }
 
+  // 같은 키로 처리 중인 요청이 있으면 그 결과를 같이 기다린다.
+  // (저장이 끝나기 전에 두 번째 요청이 중복 검사를 통과해 주문이 2건 생기는 것 방지)
+  final _inFlight = <String, Future<Order>>{};
+
   @override
-  Future<Order> submit({required String idempotencyKey, required int table, required List<OrderLine> lines}) async {
+  Future<Order> submit({required String idempotencyKey, required int table, required List<OrderLine> lines}) {
     if (lines.isEmpty) throw ArgumentError('empty order');
+    final pending = _inFlight[idempotencyKey];
+    if (pending != null) return pending;
+    final future = _submit(idempotencyKey, table, lines);
+    _inFlight[idempotencyKey] = future;
+    return future.whenComplete(() => _inFlight.remove(idempotencyKey));
+  }
+
+  Future<Order> _submit(String idempotencyKey, int table, List<OrderLine> lines) async {
     await Future<void>.delayed(_latency);
     for (final o in _orders) {
       if (o.idempotencyKey == idempotencyKey) return o;
@@ -59,8 +77,7 @@ class LocalOrderRepository implements OrderRepository {
       createdAt: DateTime.now(),
       status: OrderStatus.received,
     );
-    _orders.add(order);
-    await _save();
+    await _commit([..._orders, order]);
     return order;
   }
 
@@ -74,18 +91,23 @@ class LocalOrderRepository implements OrderRepository {
       OrderStatus.served => null,
     };
     if (next == null) return;
-    _orders[i] = _orders[i].copyWith(status: next);
-    await _save();
+    final updated = [..._orders];
+    updated[i] = updated[i].copyWith(status: next);
+    await _commit(updated);
   }
 
   @override
-  Future<void> clear() async {
-    _orders.clear();
-    await _save();
-  }
+  Future<void> clear() => _commit(const []);
 
-  Future<void> _save() async {
-    await _prefs.setString(_key, jsonEncode([for (final o in _orders) o.toJson()]));
+  void dispose() => _changes.close();
+
+  // 먼저 저장하고, 저장이 성공한 뒤에만 메모리를 바꾼다 (저장 실패 시 화면과 저장소가 어긋나지 않게)
+  Future<void> _commit(List<Order> next) async {
+    final ok = await _prefs.setString(_key, jsonEncode([for (final o in next) o.toJson()]));
+    if (!ok) throw StateError('failed to save orders');
+    _orders
+      ..clear()
+      ..addAll(next);
     _changes.add(_snapshot);
   }
 }

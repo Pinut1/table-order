@@ -26,7 +26,21 @@ class _CustomerPageState extends ConsumerState<CustomerPage> {
 
     final menu = menuAsync.value;
     final texts = textsAsync.value;
-    if (menu == null || texts == null) return const Center(child: CircularProgressIndicator());
+    if (menu == null || texts == null) {
+      if (menuAsync.hasError || textsAsync.hasError) {
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(t.loadFailed),
+              const SizedBox(height: 8),
+              FilledButton.tonal(onPressed: () => ref.invalidate(menuProvider), child: Text(t.retry)),
+            ],
+          ),
+        );
+      }
+      return const Center(child: CircularProgressIndicator());
+    }
 
     final items = menu.items.where((i) => _category == null || i.category == _category).toList();
     final catLabel = {'main': t.categoryMain, 'side': t.categorySide, 'drink': t.categoryDrink};
@@ -64,9 +78,9 @@ class _CustomerPageState extends ConsumerState<CustomerPage> {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                 sliver: SliverGrid.builder(
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 280,
-                    mainAxisExtent: 210,
+                    mainAxisExtent: _cardHeight(context, lang),
                     crossAxisSpacing: 12,
                     mainAxisSpacing: 12,
                   ),
@@ -81,6 +95,29 @@ class _CustomerPageState extends ConsumerState<CustomerPage> {
       ],
     );
   }
+}
+
+/// 그리드는 칸 높이가 고정이라, 카드 안 글자 줄 높이를 실제 글자 스타일(크기 × 줄 간격 × 글자 확대 배율)로 더해서 정한다.
+/// 외국어일 때는 한국어 원어명이 한 줄 더 들어간다.
+const _emojiStyle = TextStyle(fontSize: 36, height: 1.2);
+const _badgeStyle = TextStyle(fontSize: 18, height: 1.2);
+
+double _cardHeight(BuildContext context, String lang) {
+  final theme = Theme.of(context).textTheme;
+  final scaler = MediaQuery.textScalerOf(context);
+  double line(TextStyle? style) {
+    final size = style?.fontSize ?? 14;
+    return scaler.scale(size) * (style?.height ?? 1.2);
+  }
+
+  final text =
+      line(_emojiStyle) +
+      line(theme.titleMedium) +
+      (lang == 'ko' ? 0 : line(theme.bodySmall)) +
+      3 * line(theme.bodySmall) +
+      (line(theme.titleSmall) > 48 ? line(theme.titleSmall) : 48); // 가격 줄 = 글자와 버튼 터치 영역(최소 48) 중 큰 쪽
+  const fixed = 8 /* Card margin */ + 24 /* padding */ + 6 + 4 /* 간격 */ + 4 /* 여유 */;
+  return fixed + text;
 }
 
 class _SourceBadge extends StatelessWidget {
@@ -119,42 +156,60 @@ class _MenuCard extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Text(item.emoji, style: const TextStyle(fontSize: 36)),
-                const Spacer(),
-                if (item.tags.contains('spicy')) const Text('🌶', style: TextStyle(fontSize: 18)),
-                if (item.tags.contains('vegetarian')) const Text('🥬', style: TextStyle(fontSize: 18)),
-              ]),
+              Row(
+                children: [
+                  Text(item.emoji, style: _emojiStyle),
+                  const Spacer(),
+                  if (item.tags.contains('spicy')) const Text('🌶', style: _badgeStyle),
+                  if (item.tags.contains('vegetarian')) const Text('🥬', style: _badgeStyle),
+                ],
+              ),
               const SizedBox(height: 6),
               Text(text.name, style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
               if (lang != 'ko')
-                Text(item.name, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
+                Text(
+                  item.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
+                ),
               const SizedBox(height: 4),
               Expanded(
-                child: Text(text.description,
-                    style: theme.textTheme.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
-              ),
-              Row(children: [
-                Expanded(
-                  child: Text(won(item.price, lang),
-                      style: theme.textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  text.description,
+                  key: Key('desc-${item.id}'),
+                  style: theme.textTheme.bodySmall,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                if (qty > 0) ...[
-                  _QtyButton(
-                    icon: Icons.remove_circle_outline,
-                    onPressed: () => ref.read(cartProvider.notifier).remove(item.id),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      won(item.price, lang),
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text('$qty', key: Key('qty-${item.id}')),
+                  if (qty > 0) ...[
+                    _QtyButton(
+                      icon: Icons.remove_circle_outline,
+                      onPressed: () => ref.read(cartProvider.notifier).remove(item.id),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Text('$qty', key: Key('qty-${item.id}')),
+                    ),
+                  ],
+                  _QtyButton(
+                    icon: Icons.add_circle,
+                    color: theme.colorScheme.primary,
+                    onPressed: () => ref.read(cartProvider.notifier).add(item.id),
                   ),
                 ],
-                _QtyButton(
-                  icon: Icons.add_circle,
-                  color: theme.colorScheme.primary,
-                  onPressed: () => ref.read(cartProvider.notifier).add(item.id),
-                ),
-              ]),
+              ),
             ],
           ),
         ),
@@ -171,13 +226,13 @@ class _QtyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-        icon: Icon(icon),
-        color: color,
-        iconSize: 24,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-        onPressed: onPressed,
-      );
+    icon: Icon(icon),
+    color: color,
+    iconSize: 24,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+    onPressed: onPressed,
+  );
 }
 
 /// "무엇을 드시고 싶으세요?" → 서버(LLM)가 메뉴에서 최대 3개 추천
@@ -204,8 +259,9 @@ class _AskBoxState extends ConsumerState<_AskBox> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final rec = ref.watch(recommendProvider);
-    final menu = ref.watch(menuProvider).value!;
+    final menu = ref.watch(menuProvider).value;
     final theme = Theme.of(context);
+    if (menu == null) return const SizedBox.shrink();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -216,58 +272,60 @@ class _AskBoxState extends ConsumerState<_AskBox> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    key: const Key('ask-field'),
-                    controller: _ctrl,
-                    maxLength: 200,
-                    decoration: InputDecoration(
-                      hintText: t.askHint,
-                      counterText: '',
-                      prefixIcon: const Icon(Icons.auto_awesome),
-                      filled: true,
-                      fillColor: theme.colorScheme.surface,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('ask-field'),
+                      controller: _ctrl,
+                      maxLength: 200,
+                      decoration: InputDecoration(
+                        hintText: t.askHint,
+                        counterText: '',
+                        prefixIcon: const Icon(Icons.auto_awesome),
+                        filled: true,
+                        fillColor: theme.colorScheme.surface,
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      onSubmitted: (_) => _ask(),
                     ),
-                    onSubmitted: (_) => _ask(),
                   ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  key: const Key('ask-button'),
-                  onPressed: rec.isLoading ? null : _ask,
-                  child: rec.isLoading
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                      : Text(t.askButton),
-                ),
-              ]),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    key: const Key('ask-button'),
+                    onPressed: rec.isLoading ? null : _ask,
+                    child: rec.isLoading
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : Text(t.askButton),
+                  ),
+                ],
+              ),
               ...switch (rec) {
                 AsyncError(:final error) => [
-                    const SizedBox(height: 8),
-                    Text(error is RateLimited ? t.rateLimited : t.noPick),
-                  ],
+                  const SizedBox(height: 8),
+                  Text(error is RateLimited ? t.rateLimited : t.aiError, key: const Key('ask-error')),
+                ],
                 AsyncData(value: final r?) => [
-                    const SizedBox(height: 8),
-                    Text(r.fromAi ? t.aiPick : t.keywordPick, style: theme.textTheme.labelMedium),
-                    if (r.message.isNotEmpty) Text(r.message),
-                    if (r.picks.isEmpty) Text(t.noPick),
-                    for (final p in r.picks)
-                      if (menu.byId(p.id) case final item?)
-                        ListTile(
-                          key: Key('pick-${item.id}'),
-                          contentPadding: EdgeInsets.zero,
-                          leading: Text(item.emoji, style: const TextStyle(fontSize: 28)),
-                          title: Text(widget.texts.of(item).name),
-                          subtitle: p.reason.isEmpty ? null : Text(p.reason),
-                          trailing: IconButton.filledTonal(
-                            icon: const Icon(Icons.add_shopping_cart),
-                            tooltip: t.add,
-                            onPressed: () => ref.read(cartProvider.notifier).add(item.id),
-                          ),
+                  const SizedBox(height: 8),
+                  Text(r.fromAi ? t.aiPick : t.keywordPick, style: theme.textTheme.labelMedium),
+                  if (r.message.isNotEmpty) Text(r.message),
+                  if (r.picks.isEmpty && r.message.isEmpty) Text(t.noPick),
+                  for (final p in r.picks)
+                    if (menu.byId(p.id) case final item?)
+                      ListTile(
+                        key: Key('pick-${item.id}'),
+                        contentPadding: EdgeInsets.zero,
+                        leading: Text(item.emoji, style: const TextStyle(fontSize: 28)),
+                        title: Text(widget.texts.of(item).name),
+                        subtitle: p.reason.isEmpty ? null : Text(p.reason),
+                        trailing: IconButton.filledTonal(
+                          icon: const Icon(Icons.add_shopping_cart),
+                          tooltip: t.add,
+                          onPressed: () => ref.read(cartProvider.notifier).add(item.id),
                         ),
-                  ],
+                      ),
+                ],
                 _ => const <Widget>[],
               },
             ],
@@ -295,24 +353,29 @@ class _CartBar extends ConsumerWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(children: [
-            const Icon(Icons.shopping_basket),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(t.cartSummary(sum.count, won(sum.total, lang)),
-                  key: const Key('cart-summary'), style: Theme.of(context).textTheme.titleMedium),
-            ),
-            FilledButton(
-              key: const Key('open-cart'),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                showDragHandle: true,
-                builder: (_) => _CartSheet(texts: texts),
+          child: Row(
+            children: [
+              const Icon(Icons.shopping_basket),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  t.cartSummary(sum.count, won(sum.total, lang)),
+                  key: const Key('cart-summary'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
-              child: Text(t.orderButton),
-            ),
-          ]),
+              FilledButton(
+                key: const Key('open-cart'),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (_) => const _CartSheet(),
+                ),
+                child: Text(t.orderButton),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -320,27 +383,31 @@ class _CartBar extends ConsumerWidget {
 }
 
 class _CartSheet extends ConsumerWidget {
-  const _CartSheet({required this.texts});
-  final MenuTexts texts;
+  const _CartSheet();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final lang = ref.watch(langProvider);
     final cart = ref.watch(cartProvider);
-    final menu = ref.watch(menuProvider).value!;
+    final menu = ref.watch(menuProvider).value;
+    final texts = ref.watch(menuTextsProvider(lang)).value;
     final sum = ref.watch(cartTotalProvider);
     final checkout = ref.watch(checkoutProvider);
     final theme = Theme.of(context);
 
+    if (menu == null || texts == null) return const SizedBox(height: 120);
+
     Future<void> submit() async {
-      final order = await ref.read(checkoutProvider.notifier).submit();
-      if (!context.mounted) return;
+      // 시트를 닫아도 결과 안내는 떠야 하므로 화면의 messenger를 먼저 잡아 둔다
       final messenger = ScaffoldMessenger.of(context);
+      final navigator = Navigator.of(context);
+      final checkout = ref.read(checkoutProvider.notifier);
+      final order = await checkout.submit();
       if (order != null) {
-        Navigator.of(context).pop();
+        if (context.mounted) navigator.pop();
         messenger.showSnackBar(SnackBar(content: Text(t.orderPlaced(order.shortCode))));
-      } else if (ref.read(checkoutProvider).hasError) {
+      } else if (checkout.lastFailed) {
         messenger.showSnackBar(SnackBar(content: Text(t.orderFailed)));
       }
     }
@@ -353,27 +420,49 @@ class _CartSheet extends ConsumerWidget {
         children: [
           Text(t.cartTitle, style: theme.textTheme.titleLarge),
           const SizedBox(height: 8),
-          if (cart.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(t.cartEmpty))),
-          for (final e in cart.entries)
-            if (menu.byId(e.key) case final item?)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Text(item.emoji, style: const TextStyle(fontSize: 24)),
-                title: Text(texts.of(item).name),
-                subtitle: Text(won(item.price * e.value, lang)),
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  IconButton(
-                      icon: const Icon(Icons.remove), onPressed: () => ref.read(cartProvider.notifier).remove(item.id)),
-                  Text('${e.value}'),
-                  IconButton(icon: const Icon(Icons.add), onPressed: () => ref.read(cartProvider.notifier).add(item.id)),
-                ]),
-              ),
+          if (cart.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(child: Text(t.cartEmpty)),
+            ),
+          Flexible(
+            child: ListView(
+              key: const Key('cart-lines'),
+              shrinkWrap: true,
+              children: [
+                for (final e in cart.entries)
+                  if (menu.byId(e.key) case final item?)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Text(item.emoji, style: const TextStyle(fontSize: 24)),
+                      title: Text(texts.of(item).name),
+                      subtitle: Text(won(item.price * e.value, lang)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.remove),
+                            onPressed: () => ref.read(cartProvider.notifier).remove(item.id),
+                          ),
+                          Text('${e.value}'),
+                          IconButton(
+                            icon: const Icon(Icons.add),
+                            onPressed: () => ref.read(cartProvider.notifier).add(item.id),
+                          ),
+                        ],
+                      ),
+                    ),
+              ],
+            ),
+          ),
           const Divider(),
-          Row(children: [
-            Text(t.total, style: theme.textTheme.titleMedium),
-            const Spacer(),
-            Text(won(sum.total, lang), style: theme.textTheme.titleLarge),
-          ]),
+          Row(
+            children: [
+              Text(t.total, style: theme.textTheme.titleMedium),
+              const Spacer(),
+              Text(won(sum.total, lang), style: theme.textTheme.titleLarge),
+            ],
+          ),
           const SizedBox(height: 12),
           FilledButton(
             key: const Key('submit-order'),
