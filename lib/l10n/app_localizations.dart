@@ -1,0 +1,336 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_ko.dart';
+import 'app_localizations_vi.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppLocalizations
+/// returned by `AppLocalizations.of(context)`.
+///
+/// Applications need to include `AppLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppLocalizations.localizationsDelegates,
+///   supportedLocales: AppLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppLocalizations.supportedLocales
+/// property.
+abstract class AppLocalizations {
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppLocalizations of(BuildContext context) {
+    return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
+  }
+
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('ko'),
+    Locale('vi'),
+  ];
+
+  /// No description provided for @customerTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'손님 화면'**
+  String get customerTab;
+
+  /// No description provided for @ownerTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'사장님 화면'**
+  String get ownerTab;
+
+  /// No description provided for @tableLabel.
+  ///
+  /// In ko, this message translates to:
+  /// **'{table}번 테이블'**
+  String tableLabel(int table);
+
+  /// No description provided for @categoryAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체'**
+  String get categoryAll;
+
+  /// No description provided for @categoryMain.
+  ///
+  /// In ko, this message translates to:
+  /// **'식사'**
+  String get categoryMain;
+
+  /// No description provided for @categorySide.
+  ///
+  /// In ko, this message translates to:
+  /// **'사이드'**
+  String get categorySide;
+
+  /// No description provided for @categoryDrink.
+  ///
+  /// In ko, this message translates to:
+  /// **'음료'**
+  String get categoryDrink;
+
+  /// No description provided for @add.
+  ///
+  /// In ko, this message translates to:
+  /// **'담기'**
+  String get add;
+
+  /// No description provided for @cartSummary.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개 · {total}'**
+  String cartSummary(int count, String total);
+
+  /// No description provided for @cartTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'장바구니'**
+  String get cartTitle;
+
+  /// No description provided for @cartEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'장바구니가 비어 있어요'**
+  String get cartEmpty;
+
+  /// No description provided for @orderButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'주문하기'**
+  String get orderButton;
+
+  /// No description provided for @ordering.
+  ///
+  /// In ko, this message translates to:
+  /// **'주문 중…'**
+  String get ordering;
+
+  /// No description provided for @orderPlaced.
+  ///
+  /// In ko, this message translates to:
+  /// **'주문이 들어갔어요 (#{code})'**
+  String orderPlaced(String code);
+
+  /// No description provided for @orderFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'주문에 실패했어요. 다시 눌러 주세요'**
+  String get orderFailed;
+
+  /// No description provided for @total.
+  ///
+  /// In ko, this message translates to:
+  /// **'합계'**
+  String get total;
+
+  /// No description provided for @askHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'무엇을 드시고 싶으세요? 예) 안 매운 걸로 든든하게'**
+  String get askHint;
+
+  /// No description provided for @askButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'추천'**
+  String get askButton;
+
+  /// No description provided for @aiPick.
+  ///
+  /// In ko, this message translates to:
+  /// **'AI 추천'**
+  String get aiPick;
+
+  /// No description provided for @keywordPick.
+  ///
+  /// In ko, this message translates to:
+  /// **'키워드 추천 (AI 연결 안 됨)'**
+  String get keywordPick;
+
+  /// No description provided for @noPick.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞는 메뉴를 찾지 못했어요. 다르게 말해 보시겠어요?'**
+  String get noPick;
+
+  /// No description provided for @rateLimited.
+  ///
+  /// In ko, this message translates to:
+  /// **'잠시 후 다시 시도해 주세요'**
+  String get rateLimited;
+
+  /// No description provided for @translatedByAi.
+  ///
+  /// In ko, this message translates to:
+  /// **'AI 번역'**
+  String get translatedByAi;
+
+  /// No description provided for @translatedFallback.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본 번역'**
+  String get translatedFallback;
+
+  /// No description provided for @statusReceived.
+  ///
+  /// In ko, this message translates to:
+  /// **'접수'**
+  String get statusReceived;
+
+  /// No description provided for @statusCooking.
+  ///
+  /// In ko, this message translates to:
+  /// **'조리 중'**
+  String get statusCooking;
+
+  /// No description provided for @statusServed.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료'**
+  String get statusServed;
+
+  /// No description provided for @startCooking.
+  ///
+  /// In ko, this message translates to:
+  /// **'조리 시작'**
+  String get startCooking;
+
+  /// No description provided for @markServed.
+  ///
+  /// In ko, this message translates to:
+  /// **'서빙 완료'**
+  String get markServed;
+
+  /// No description provided for @todaySummary.
+  ///
+  /// In ko, this message translates to:
+  /// **'주문 {count}건 · 매출 {total}'**
+  String todaySummary(int count, String total);
+
+  /// No description provided for @resetDemo.
+  ///
+  /// In ko, this message translates to:
+  /// **'데모 주문 지우기'**
+  String get resetDemo;
+
+  /// No description provided for @noOrders.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 주문이 없어요. 손님 화면에서 주문해 보세요'**
+  String get noOrders;
+
+  /// No description provided for @kitchenNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'주방에는 항상 한국어 메뉴명으로 보여요'**
+  String get kitchenNote;
+}
+
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
+  const _AppLocalizationsDelegate();
+
+  @override
+  Future<AppLocalizations> load(Locale locale) {
+    return SynchronousFuture<AppLocalizations>(lookupAppLocalizations(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'ko', 'vi'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppLocalizationsDelegate old) => false;
+}
+
+AppLocalizations lookupAppLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppLocalizationsEn();
+    case 'ko':
+      return AppLocalizationsKo();
+    case 'vi':
+      return AppLocalizationsVi();
+  }
+
+  throw FlutterError(
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

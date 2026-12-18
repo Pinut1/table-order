@@ -1,0 +1,22 @@
+{
+  "store": { "name": "한끼식당", "table": 3, "currency": "KRW", "version": 1 },
+  "categories": [
+    { "id": "main", "name": "식사" },
+    { "id": "side", "name": "사이드" },
+    { "id": "drink", "name": "음료" }
+  ],
+  "items": [
+    { "id": "kimchi-jjigae", "category": "main", "name": "김치찌개", "description": "푹 익은 김치와 돼지고기를 넣고 끓인 찌개, 공깃밥 포함", "price": 9000, "tags": ["spicy", "pork", "soup"], "emoji": "🍲" },
+    { "id": "doenjang-jjigae", "category": "main", "name": "된장찌개", "description": "두부와 애호박을 넣은 구수한 된장찌개, 공깃밥 포함", "price": 8500, "tags": ["soup", "mild"], "emoji": "🥘" },
+    { "id": "bibimbap", "category": "main", "name": "비빔밥", "description": "제철 나물과 달걀을 올린 비빔밥, 고추장은 따로 드려요", "price": 9500, "tags": ["vegetarian", "egg", "mild"], "emoji": "🍚" },
+    { "id": "jeyuk", "category": "main", "name": "제육볶음 정식", "description": "매콤한 고추장 양념 돼지고기 볶음과 밥, 반찬", "price": 11000, "tags": ["spicy", "pork", "hearty"], "emoji": "🍖" },
+    { "id": "bulgogi", "category": "main", "name": "소불고기 정식", "description": "달콤한 간장 양념 소고기 불고기와 밥, 반찬", "price": 13000, "tags": ["beef", "mild", "hearty"], "emoji": "🥩" },
+    { "id": "naengmyeon", "category": "main", "name": "물냉면", "description": "시원한 동치미 육수에 메밀면, 삶은 달걀 반 개", "price": 10000, "tags": ["cold", "egg", "light"], "emoji": "🍜" },
+    { "id": "kimchi-jeon", "category": "side", "name": "김치전", "description": "바삭하게 부친 김치전, 2~3인이 나눠 먹기 좋아요", "price": 12000, "tags": ["spicy", "share"], "emoji": "🥞" },
+    { "id": "gyeran-mari", "category": "side", "name": "계란말이", "description": "부드러운 계란말이, 아이들도 좋아해요", "price": 7000, "tags": ["egg", "mild", "share", "vegetarian"], "emoji": "🍳" },
+    { "id": "tteokbokki", "category": "side", "name": "떡볶이", "description": "쫄깃한 떡과 어묵을 넣은 매운 떡볶이", "price": 6000, "tags": ["spicy", "share"], "emoji": "🌶️" },
+    { "id": "sikhye", "category": "drink", "name": "식혜", "description": "직접 만든 달콤한 쌀 음료", "price": 3000, "tags": ["sweet", "cold"], "emoji": "🥛" },
+    { "id": "omija", "category": "drink", "name": "오미자차", "description": "새콤달콤한 오미자차, 따뜻하게 또는 차갑게", "price": 4000, "tags": ["sweet"], "emoji": "🍵" },
+    { "id": "cola", "category": "drink", "name": "콜라", "description": "355ml 캔", "price": 2500, "tags": ["cold", "sweet"], "emoji": "🥤" }
+  ]
+}

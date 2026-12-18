@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../l10n/app_localizations.dart';
+import '../models/order.dart';
+import '../state/providers.dart';
+import 'format.dart';
+
+/// 사장님 화면: 접수 → 조리 중 → 완료 칸반. 주방용이라 메뉴명은 항상 한국어.
+class OwnerPage extends ConsumerWidget {
+  const OwnerPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final lang = ref.watch(langProvider);
+    final orders = ref.watch(ordersProvider).value ?? const <Order>[];
+    final total = orders.fold(0, (s, o) => s + o.total);
+    final labels = {
+      OrderStatus.received: t.statusReceived,
+      OrderStatus.cooking: t.statusCooking,
+      OrderStatus.served: t.statusServed,
+    };
+
+    Widget column(OrderStatus status) {
+      final list = orders.where((o) => o.status == status).toList();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text('${labels[status]} (${list.length})', style: Theme.of(context).textTheme.titleMedium),
+          ),
+          for (final o in list) _OrderCard(order: o),
+        ],
+      );
+    }
+
+    return LayoutBuilder(builder: (context, box) {
+      final wide = box.maxWidth >= 760;
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Row(children: [
+            Expanded(
+              child: Text(t.todaySummary(orders.length, won(total, lang)),
+                  key: const Key('owner-summary'), style: Theme.of(context).textTheme.titleLarge),
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.delete_sweep_outlined),
+              label: Text(t.resetDemo),
+              onPressed: orders.isEmpty ? null : () => ref.read(orderRepositoryProvider).clear(),
+            ),
+          ]),
+          Text(t.kitchenNote, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 8),
+          if (orders.isEmpty)
+            Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(t.noOrders)))
+          else if (wide)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final s in OrderStatus.values)
+                  Expanded(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: column(s))),
+              ],
+            )
+          else
+            for (final s in OrderStatus.values) column(s),
+        ],
+      );
+    });
+  }
+}
+
+class _OrderCard extends ConsumerWidget {
+  const _OrderCard({required this.order});
+  final Order order;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final lang = ref.watch(langProvider);
+    final theme = Theme.of(context);
+    final action = switch (order.status) {
+      OrderStatus.received => t.startCooking,
+      OrderStatus.cooking => t.markServed,
+      OrderStatus.served => null,
+    };
+    return Card(
+      key: Key('order-${order.shortCode}'),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Text('#${order.shortCode}', style: theme.textTheme.titleMedium),
+              const SizedBox(width: 8),
+              Text(t.tableLabel(order.table)),
+              const Spacer(),
+              Text(DateFormat.Hm().format(order.createdAt), style: theme.textTheme.bodySmall),
+            ]),
+            const SizedBox(height: 6),
+            for (final l in order.lines) Text('${l.nameKo} × ${l.qty}'),
+            const SizedBox(height: 6),
+            Row(children: [
+              Text(won(order.total, lang), style: theme.textTheme.titleSmall),
+              const Spacer(),
+              if (action != null)
+                FilledButton.tonal(
+                  key: Key('advance-${order.shortCode}'),
+                  onPressed: () => ref.read(orderRepositoryProvider).advance(order.id),
+                  child: Text(action),
+                ),
+            ]),
+          ],
+        ),
+      ),
+    );
+  }
+}

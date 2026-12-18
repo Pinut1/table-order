@@ -1,0 +1,117 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Vietnamese (`vi`).
+class AppLocalizationsVi extends AppLocalizations {
+  AppLocalizationsVi([String locale = 'vi']) : super(locale);
+
+  @override
+  String get customerTab => 'Khách hàng';
+
+  @override
+  String get ownerTab => 'Chủ quán';
+
+  @override
+  String tableLabel(int table) {
+    return 'Bàn $table';
+  }
+
+  @override
+  String get categoryAll => 'Tất cả';
+
+  @override
+  String get categoryMain => 'Món chính';
+
+  @override
+  String get categorySide => 'Món phụ';
+
+  @override
+  String get categoryDrink => 'Đồ uống';
+
+  @override
+  String get add => 'Thêm';
+
+  @override
+  String cartSummary(int count, String total) {
+    return '$count món · $total';
+  }
+
+  @override
+  String get cartTitle => 'Giỏ hàng';
+
+  @override
+  String get cartEmpty => 'Giỏ hàng đang trống';
+
+  @override
+  String get orderButton => 'Đặt món';
+
+  @override
+  String get ordering => 'Đang đặt…';
+
+  @override
+  String orderPlaced(String code) {
+    return 'Đã gửi đơn (#$code)';
+  }
+
+  @override
+  String get orderFailed => 'Đặt món thất bại. Vui lòng thử lại';
+
+  @override
+  String get total => 'Tổng';
+
+  @override
+  String get askHint => 'Bạn muốn ăn gì? VD: món no bụng, không cay';
+
+  @override
+  String get askButton => 'Gợi ý';
+
+  @override
+  String get aiPick => 'AI gợi ý';
+
+  @override
+  String get keywordPick => 'Gợi ý theo từ khóa (AI chưa kết nối)';
+
+  @override
+  String get noPick => 'Không tìm thấy món phù hợp. Bạn thử nói cách khác nhé?';
+
+  @override
+  String get rateLimited => 'Vui lòng thử lại sau giây lát';
+
+  @override
+  String get translatedByAi => 'AI dịch';
+
+  @override
+  String get translatedFallback => 'Bản dịch có sẵn';
+
+  @override
+  String get statusReceived => 'Mới';
+
+  @override
+  String get statusCooking => 'Đang nấu';
+
+  @override
+  String get statusServed => 'Đã phục vụ';
+
+  @override
+  String get startCooking => 'Bắt đầu nấu';
+
+  @override
+  String get markServed => 'Đã phục vụ';
+
+  @override
+  String todaySummary(int count, String total) {
+    return '$count đơn · $total';
+  }
+
+  @override
+  String get resetDemo => 'Xóa đơn demo';
+
+  @override
+  String get noOrders => 'Chưa có đơn. Hãy thử đặt món ở màn hình khách hàng';
+
+  @override
+  String get kitchenNote => 'Bếp luôn thấy tên món bằng tiếng Hàn';
+}

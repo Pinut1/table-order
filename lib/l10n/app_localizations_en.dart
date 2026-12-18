@@ -1,0 +1,119 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get customerTab => 'Customer';
+
+  @override
+  String get ownerTab => 'Owner';
+
+  @override
+  String tableLabel(int table) {
+    return 'Table $table';
+  }
+
+  @override
+  String get categoryAll => 'All';
+
+  @override
+  String get categoryMain => 'Meals';
+
+  @override
+  String get categorySide => 'Sides';
+
+  @override
+  String get categoryDrink => 'Drinks';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String cartSummary(int count, String total) {
+    return '$count items · $total';
+  }
+
+  @override
+  String get cartTitle => 'Your order';
+
+  @override
+  String get cartEmpty => 'Your cart is empty';
+
+  @override
+  String get orderButton => 'Place order';
+
+  @override
+  String get ordering => 'Ordering…';
+
+  @override
+  String orderPlaced(String code) {
+    return 'Order sent (#$code)';
+  }
+
+  @override
+  String get orderFailed => 'Order failed. Please try again';
+
+  @override
+  String get total => 'Total';
+
+  @override
+  String get askHint =>
+      'What would you like? e.g. something filling, not spicy';
+
+  @override
+  String get askButton => 'Suggest';
+
+  @override
+  String get aiPick => 'AI picks';
+
+  @override
+  String get keywordPick => 'Keyword picks (AI offline)';
+
+  @override
+  String get noPick =>
+      'Couldn\'t find a match. Could you try asking differently?';
+
+  @override
+  String get rateLimited => 'Please try again in a moment';
+
+  @override
+  String get translatedByAi => 'AI translation';
+
+  @override
+  String get translatedFallback => 'Built-in translation';
+
+  @override
+  String get statusReceived => 'New';
+
+  @override
+  String get statusCooking => 'Cooking';
+
+  @override
+  String get statusServed => 'Served';
+
+  @override
+  String get startCooking => 'Start cooking';
+
+  @override
+  String get markServed => 'Mark served';
+
+  @override
+  String todaySummary(int count, String total) {
+    return '$count orders · $total';
+  }
+
+  @override
+  String get resetDemo => 'Clear demo orders';
+
+  @override
+  String get noOrders => 'No orders yet. Try ordering from the customer screen';
+
+  @override
+  String get kitchenNote => 'The kitchen always sees Korean menu names';
+}

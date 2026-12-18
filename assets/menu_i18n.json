@@ -1,0 +1,32 @@
+{
+  "_note": "AI 번역 API를 쓸 수 없을 때 보여 주는 기본 번역 (menu.json version 1 기준). tool/pretranslate.mjs로 다시 만들 수 있습니다.",
+  "version": 1,
+  "en": {
+    "kimchi-jjigae": { "name": "Kimchi Stew", "description": "Well-fermented kimchi simmered with pork, served with rice" },
+    "doenjang-jjigae": { "name": "Soybean Paste Stew", "description": "Savory doenjang stew with tofu and zucchini, served with rice" },
+    "bibimbap": { "name": "Bibimbap", "description": "Rice topped with seasonal vegetables and an egg; chili paste served on the side" },
+    "jeyuk": { "name": "Spicy Pork Stir-fry Set", "description": "Pork stir-fried in spicy gochujang sauce, with rice and side dishes" },
+    "bulgogi": { "name": "Beef Bulgogi Set", "description": "Sweet soy-marinated beef bulgogi, with rice and side dishes" },
+    "naengmyeon": { "name": "Cold Buckwheat Noodles", "description": "Buckwheat noodles in chilled radish-kimchi broth with half a boiled egg" },
+    "kimchi-jeon": { "name": "Kimchi Pancake", "description": "Crispy kimchi pancake, good for sharing among 2–3 people" },
+    "gyeran-mari": { "name": "Rolled Omelette", "description": "Soft rolled omelette, a favorite with kids" },
+    "tteokbokki": { "name": "Tteokbokki", "description": "Chewy rice cakes and fish cakes in spicy sauce" },
+    "sikhye": { "name": "Sikhye", "description": "Homemade sweet rice drink" },
+    "omija": { "name": "Omija Tea", "description": "Sweet and sour five-flavor berry tea, hot or iced" },
+    "cola": { "name": "Cola", "description": "355ml can" }
+  },
+  "vi": {
+    "kimchi-jjigae": { "name": "Canh kimchi", "description": "Kimchi chua nấu với thịt heo, kèm cơm" },
+    "doenjang-jjigae": { "name": "Canh tương đậu", "description": "Canh tương đậu đậm vị với đậu phụ và bí xanh, kèm cơm" },
+    "bibimbap": { "name": "Cơm trộn bibimbap", "description": "Cơm với rau theo mùa và trứng; tương ớt để riêng" },
+    "jeyuk": { "name": "Cơm thịt heo xào cay", "description": "Thịt heo xào sốt tương ớt cay, kèm cơm và món phụ" },
+    "bulgogi": { "name": "Cơm bò bulgogi", "description": "Thịt bò ướp xì dầu ngọt, kèm cơm và món phụ" },
+    "naengmyeon": { "name": "Mì lạnh", "description": "Mì kiều mạch trong nước dùng củ cải lạnh, kèm nửa quả trứng luộc" },
+    "kimchi-jeon": { "name": "Bánh xèo kimchi", "description": "Bánh kimchi chiên giòn, vừa cho 2–3 người ăn chung" },
+    "gyeran-mari": { "name": "Trứng cuộn", "description": "Trứng cuộn mềm, trẻ em rất thích" },
+    "tteokbokki": { "name": "Bánh gạo cay", "description": "Bánh gạo dẻo và chả cá trong sốt cay" },
+    "sikhye": { "name": "Nước gạo ngọt", "description": "Nước gạo ngọt tự làm" },
+    "omija": { "name": "Trà ngũ vị tử", "description": "Trà ngũ vị tử chua ngọt, nóng hoặc lạnh" },
+    "cola": { "name": "Cola", "description": "Lon 355ml" }
+  }
+}

@@ -1,0 +1,389 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../l10n/app_localizations.dart';
+import '../models/menu.dart';
+import '../services/ai_api.dart';
+import '../state/providers.dart';
+import 'format.dart';
+
+class CustomerPage extends ConsumerStatefulWidget {
+  const CustomerPage({super.key});
+
+  @override
+  ConsumerState<CustomerPage> createState() => _CustomerPageState();
+}
+
+class _CustomerPageState extends ConsumerState<CustomerPage> {
+  String? _category; // null = 전체
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final lang = ref.watch(langProvider);
+    final menuAsync = ref.watch(menuProvider);
+    final textsAsync = ref.watch(menuTextsProvider(lang));
+
+    final menu = menuAsync.value;
+    final texts = textsAsync.value;
+    if (menu == null || texts == null) return const Center(child: CircularProgressIndicator());
+
+    final items = menu.items.where((i) => _category == null || i.category == _category).toList();
+    final catLabel = {'main': t.categoryMain, 'side': t.categorySide, 'drink': t.categoryDrink};
+
+    return Column(
+      children: [
+        Expanded(
+          child: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(child: _AskBox(texts: texts)),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ChoiceChip(
+                        label: Text(t.categoryAll),
+                        selected: _category == null,
+                        onSelected: (_) => setState(() => _category = null),
+                      ),
+                      for (final c in menu.categoryIds)
+                        ChoiceChip(
+                          label: Text(catLabel[c] ?? c),
+                          selected: _category == c,
+                          onSelected: (_) => setState(() => _category = c),
+                        ),
+                      if (texts.source != TextSource.original) _SourceBadge(texts.source),
+                    ],
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                sliver: SliverGrid.builder(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 280,
+                    mainAxisExtent: 210,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: items.length,
+                  itemBuilder: (_, i) => _MenuCard(item: items[i], text: texts.of(items[i])),
+                ),
+              ),
+            ],
+          ),
+        ),
+        _CartBar(texts: texts),
+      ],
+    );
+  }
+}
+
+class _SourceBadge extends StatelessWidget {
+  const _SourceBadge(this.source);
+  final TextSource source;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final ai = source == TextSource.ai;
+    return Chip(
+      avatar: Icon(ai ? Icons.auto_awesome : Icons.menu_book, size: 16),
+      label: Text(ai ? t.translatedByAi : t.translatedFallback),
+      visualDensity: VisualDensity.compact,
+    );
+  }
+}
+
+class _MenuCard extends ConsumerWidget {
+  const _MenuCard({required this.item, required this.text});
+  final MenuItem item;
+  final LocalizedText text;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(langProvider);
+    final qty = ref.watch(cartProvider.select((c) => c[item.id] ?? 0));
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('menu-${item.id}'),
+        onTap: () => ref.read(cartProvider.notifier).add(item.id),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Text(item.emoji, style: const TextStyle(fontSize: 36)),
+                const Spacer(),
+                if (item.tags.contains('spicy')) const Text('🌶', style: TextStyle(fontSize: 18)),
+                if (item.tags.contains('vegetarian')) const Text('🥬', style: TextStyle(fontSize: 18)),
+              ]),
+              const SizedBox(height: 6),
+              Text(text.name, style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+              if (lang != 'ko')
+                Text(item.name, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline)),
+              const SizedBox(height: 4),
+              Expanded(
+                child: Text(text.description,
+                    style: theme.textTheme.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
+              ),
+              Row(children: [
+                Expanded(
+                  child: Text(won(item.price, lang),
+                      style: theme.textTheme.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                if (qty > 0) ...[
+                  _QtyButton(
+                    icon: Icons.remove_circle_outline,
+                    onPressed: () => ref.read(cartProvider.notifier).remove(item.id),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text('$qty', key: Key('qty-${item.id}')),
+                  ),
+                ],
+                _QtyButton(
+                  icon: Icons.add_circle,
+                  color: theme.colorScheme.primary,
+                  onPressed: () => ref.read(cartProvider.notifier).add(item.id),
+                ),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QtyButton extends StatelessWidget {
+  const _QtyButton({required this.icon, required this.onPressed, this.color});
+  final IconData icon;
+  final VoidCallback onPressed;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        icon: Icon(icon),
+        color: color,
+        iconSize: 24,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+        onPressed: onPressed,
+      );
+}
+
+/// "무엇을 드시고 싶으세요?" → 서버(LLM)가 메뉴에서 최대 3개 추천
+class _AskBox extends ConsumerStatefulWidget {
+  const _AskBox({required this.texts});
+  final MenuTexts texts;
+
+  @override
+  ConsumerState<_AskBox> createState() => _AskBoxState();
+}
+
+class _AskBoxState extends ConsumerState<_AskBox> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _ask() => ref.read(recommendProvider.notifier).ask(_ctrl.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final rec = ref.watch(recommendProvider);
+    final menu = ref.watch(menuProvider).value!;
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Card(
+        color: theme.colorScheme.secondaryContainer,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Expanded(
+                  child: TextField(
+                    key: const Key('ask-field'),
+                    controller: _ctrl,
+                    maxLength: 200,
+                    decoration: InputDecoration(
+                      hintText: t.askHint,
+                      counterText: '',
+                      prefixIcon: const Icon(Icons.auto_awesome),
+                      filled: true,
+                      fillColor: theme.colorScheme.surface,
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                    onSubmitted: (_) => _ask(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  key: const Key('ask-button'),
+                  onPressed: rec.isLoading ? null : _ask,
+                  child: rec.isLoading
+                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : Text(t.askButton),
+                ),
+              ]),
+              ...switch (rec) {
+                AsyncError(:final error) => [
+                    const SizedBox(height: 8),
+                    Text(error is RateLimited ? t.rateLimited : t.noPick),
+                  ],
+                AsyncData(value: final r?) => [
+                    const SizedBox(height: 8),
+                    Text(r.fromAi ? t.aiPick : t.keywordPick, style: theme.textTheme.labelMedium),
+                    if (r.message.isNotEmpty) Text(r.message),
+                    if (r.picks.isEmpty) Text(t.noPick),
+                    for (final p in r.picks)
+                      if (menu.byId(p.id) case final item?)
+                        ListTile(
+                          key: Key('pick-${item.id}'),
+                          contentPadding: EdgeInsets.zero,
+                          leading: Text(item.emoji, style: const TextStyle(fontSize: 28)),
+                          title: Text(widget.texts.of(item).name),
+                          subtitle: p.reason.isEmpty ? null : Text(p.reason),
+                          trailing: IconButton.filledTonal(
+                            icon: const Icon(Icons.add_shopping_cart),
+                            tooltip: t.add,
+                            onPressed: () => ref.read(cartProvider.notifier).add(item.id),
+                          ),
+                        ),
+                  ],
+                _ => const <Widget>[],
+              },
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CartBar extends ConsumerWidget {
+  const _CartBar({required this.texts});
+  final MenuTexts texts;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final lang = ref.watch(langProvider);
+    final sum = ref.watch(cartTotalProvider);
+    if (sum.count == 0) return const SizedBox.shrink();
+    return Material(
+      elevation: 8,
+      color: Theme.of(context).colorScheme.primaryContainer,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(children: [
+            const Icon(Icons.shopping_basket),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(t.cartSummary(sum.count, won(sum.total, lang)),
+                  key: const Key('cart-summary'), style: Theme.of(context).textTheme.titleMedium),
+            ),
+            FilledButton(
+              key: const Key('open-cart'),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (_) => _CartSheet(texts: texts),
+              ),
+              child: Text(t.orderButton),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _CartSheet extends ConsumerWidget {
+  const _CartSheet({required this.texts});
+  final MenuTexts texts;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final lang = ref.watch(langProvider);
+    final cart = ref.watch(cartProvider);
+    final menu = ref.watch(menuProvider).value!;
+    final sum = ref.watch(cartTotalProvider);
+    final checkout = ref.watch(checkoutProvider);
+    final theme = Theme.of(context);
+
+    Future<void> submit() async {
+      final order = await ref.read(checkoutProvider.notifier).submit();
+      if (!context.mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      if (order != null) {
+        Navigator.of(context).pop();
+        messenger.showSnackBar(SnackBar(content: Text(t.orderPlaced(order.shortCode))));
+      } else if (ref.read(checkoutProvider).hasError) {
+        messenger.showSnackBar(SnackBar(content: Text(t.orderFailed)));
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(t.cartTitle, style: theme.textTheme.titleLarge),
+          const SizedBox(height: 8),
+          if (cart.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Center(child: Text(t.cartEmpty))),
+          for (final e in cart.entries)
+            if (menu.byId(e.key) case final item?)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Text(item.emoji, style: const TextStyle(fontSize: 24)),
+                title: Text(texts.of(item).name),
+                subtitle: Text(won(item.price * e.value, lang)),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                      icon: const Icon(Icons.remove), onPressed: () => ref.read(cartProvider.notifier).remove(item.id)),
+                  Text('${e.value}'),
+                  IconButton(icon: const Icon(Icons.add), onPressed: () => ref.read(cartProvider.notifier).add(item.id)),
+                ]),
+              ),
+          const Divider(),
+          Row(children: [
+            Text(t.total, style: theme.textTheme.titleMedium),
+            const Spacer(),
+            Text(won(sum.total, lang), style: theme.textTheme.titleLarge),
+          ]),
+          const SizedBox(height: 12),
+          FilledButton(
+            key: const Key('submit-order'),
+            // 주문 중에도 버튼은 눌린다 — 연타는 CheckoutNotifier와 idempotency 키가 막는다
+            onPressed: cart.isEmpty ? null : submit,
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            child: Text(checkout.isLoading ? t.ordering : t.orderButton),
+          ),
+        ],
+      ),
+    );
+  }
+}
