@@ -24,6 +24,7 @@ http.createServer(async (req, res) => {
       status(c) { res.statusCode = c; return this; },
       setHeader(k, v) { res.setHeader(k, v); },
       json(b) { res.setHeader('content-type', 'application/json; charset=utf-8'); res.end(JSON.stringify(b)); },
+      end() { res.end(); },
     };
     await mod.default(vreq, vres);
     return;
