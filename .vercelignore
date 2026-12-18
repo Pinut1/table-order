@@ -1,13 +1,13 @@
-# Vercel에는 미리 빌드한 build/web 과 api/, assets/ 만 올린다
-.dart_tool
-android
-ios
-lib
-test
-api_test
-tool
-web
-build/*
-!build/web
+# Vercel에는 미리 빌드한 build/web 과 api/, assets/ 만 올린다 (앞의 / = 저장소 최상위만)
+/.dart_tool
+/android
+/ios
+/lib
+/test
+/api_test
+/tool
+/web
+/build/*
+!/build/web
 *.iml
-.idea
+/.idea
