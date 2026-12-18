@@ -277,7 +277,7 @@ abstract class AppLocalizations {
   /// No description provided for @todaySummary.
   ///
   /// In ko, this message translates to:
-  /// **'주문 {count}건 · 매출 {total}'**
+  /// **'오늘 주문 {count}건 · 매출 {total}'**
   String todaySummary(int count, String total);
 
   /// No description provided for @resetDemo.
@@ -297,6 +297,42 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'주방에는 항상 한국어 메뉴명으로 보여요'**
   String get kitchenNote;
+
+  /// No description provided for @aiError.
+  ///
+  /// In ko, this message translates to:
+  /// **'추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요'**
+  String get aiError;
+
+  /// No description provided for @loadFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'메뉴를 불러오지 못했어요'**
+  String get loadFailed;
+
+  /// No description provided for @retry.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 시도'**
+  String get retry;
+
+  /// No description provided for @resetConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'데모 주문을 모두 지울까요?'**
+  String get resetConfirm;
+
+  /// No description provided for @cancel.
+  ///
+  /// In ko, this message translates to:
+  /// **'취소'**
+  String get cancel;
+
+  /// No description provided for @delete.
+  ///
+  /// In ko, this message translates to:
+  /// **'지우기'**
+  String get delete;
 }
 
 class _AppLocalizationsDelegate

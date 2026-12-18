@@ -37,10 +37,11 @@ export function buildRecommendPrompt(query, lang) {
 export default async function handler(req, res, deps = {}) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
   const body = typeof req.body === 'string' ? safeJson(req.body) : req.body ?? {};
-  const query = String(body.query ?? '').trim().slice(0, 200);
+  if (typeof body.query !== 'string') return res.status(400).json({ error: 'invalid_query' });
+  const query = body.query.trim().slice(0, 200);
   const lang = LANG_NAMES[body.lang] ? body.lang : 'ko';
   if (!query) return res.status(400).json({ error: 'empty_query' });
-  if (!allow(clientIp(req), { limit: 10 })) return res.status(429).json({ error: 'rate_limited' });
+  if (!allow(`recommend:${clientIp(req)}`, { limit: 10 })) return res.status(429).json({ error: 'rate_limited' });
 
   try {
     const raw = await generateJson({ ...buildRecommendPrompt(query, lang), schema: SCHEMA, ...deps });
@@ -48,7 +49,7 @@ export default async function handler(req, res, deps = {}) {
     return res.status(200).json({ source: 'ai', ...result });
   } catch (e) {
     console.error('[recommend]', e.message);
-    const { message, items } = keywordRecommend(menu, query);
+    const { message, items } = keywordRecommend(menu, query, lang);
     return res.status(200).json({ source: 'keyword', message, items });
   }
 }

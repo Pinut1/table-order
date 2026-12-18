@@ -47,6 +47,3 @@ app.*.map.json
 # Vercel
 .vercel
 .env*
-
-.vercel
-.env*

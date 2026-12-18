@@ -103,7 +103,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String todaySummary(int count, String total) {
-    return '주문 $count건 · 매출 $total';
+    return '오늘 주문 $count건 · 매출 $total';
   }
 
   @override
@@ -114,4 +114,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get kitchenNote => '주방에는 항상 한국어 메뉴명으로 보여요';
+
+  @override
+  String get aiError => '추천을 불러오지 못했어요. 잠시 후 다시 시도해 주세요';
+
+  @override
+  String get loadFailed => '메뉴를 불러오지 못했어요';
+
+  @override
+  String get retry => '다시 시도';
+
+  @override
+  String get resetConfirm => '데모 주문을 모두 지울까요?';
+
+  @override
+  String get cancel => '취소';
+
+  @override
+  String get delete => '지우기';
 }

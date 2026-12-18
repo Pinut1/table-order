@@ -105,7 +105,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String todaySummary(int count, String total) {
-    return '$count orders · $total';
+    return 'Today: $count orders · $total';
   }
 
   @override
@@ -116,4 +116,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get kitchenNote => 'The kitchen always sees Korean menu names';
+
+  @override
+  String get aiError => 'Couldn\'t load suggestions. Please try again shortly';
+
+  @override
+  String get loadFailed => 'Couldn\'t load the menu';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get resetConfirm => 'Clear all demo orders?';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get delete => 'Clear';
 }

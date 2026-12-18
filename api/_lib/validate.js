@@ -31,8 +31,9 @@ export function validateRecommendation(menu, result, max = 3) {
 
 // AI를 못 쓸 때의 대체 추천: 질문 속 단어를 태그로 바꿔 점수 매기기
 const KEYWORDS = {
-  spicy: ['매운', '맵', '얼큰', 'spicy', 'hot', 'cay'],
-  mild: ['안 매운', '안매운', '순한', '담백', 'mild', 'not spicy', 'không cay', 'ít cay'],
+  spicy: ['매운', '맵', '얼큰', 'spicy', 'hot', ' cay'],
+  mild: ['안 매운', '안매운', '안 매워', '안매워', '안 맵', '안맵', '맵지 않', '맵지않', '순한', '담백', 'mild', 'not spicy', 'not hot',
+    'no spice', 'không cay', 'ít cay', 'không quá cay'],
   vegetarian: ['채식', '고기 없', '비건', 'vegetarian', 'vegan', 'no meat', 'chay'],
   cold: ['시원', '차가운', '더워', 'cold', 'cool', 'lạnh', 'mát'],
   share: ['같이', '나눠', '안주', 'share', 'sharing', 'chia', 'ăn chung'],
@@ -43,7 +44,13 @@ const KEYWORDS = {
   pork: ['돼지', 'pork', 'heo'],
 };
 
-export function keywordRecommend(menu, query, max = 3) {
+const KEYWORD_MESSAGE = {
+  ko: '말씀하신 단어로 메뉴를 골라 봤어요.',
+  en: 'Here are some dishes that match your words.',
+  vi: 'Đây là vài món khớp với yêu cầu của bạn.',
+};
+
+export function keywordRecommend(menu, query, lang = 'ko', max = 3) {
   const q = ` ${String(query ?? '').toLowerCase()} `;
   const wanted = Object.entries(KEYWORDS)
     .filter(([, words]) => words.some((w) => q.includes(w)))
@@ -56,9 +63,10 @@ export function keywordRecommend(menu, query, max = 3) {
     .map((i) => ({ i, score: tags.filter((t) => i.tags.includes(t)).length }))
     .filter((s) => s.score > 0)
     .sort((a, b) => b.score - a.score);
+  const items = scored.slice(0, max).map(({ i }) => ({ id: i.id, reason: '' }));
   return {
-    message: '',
-    items: scored.slice(0, max).map(({ i }) => ({ id: i.id, reason: '' })),
+    message: items.length ? KEYWORD_MESSAGE[lang] ?? KEYWORD_MESSAGE.ko : '',
+    items,
     matchedTags: tags,
   };
 }

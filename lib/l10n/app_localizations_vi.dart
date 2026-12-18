@@ -103,7 +103,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String todaySummary(int count, String total) {
-    return '$count đơn · $total';
+    return 'Hôm nay: $count đơn · $total';
   }
 
   @override
@@ -114,4 +114,22 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get kitchenNote => 'Bếp luôn thấy tên món bằng tiếng Hàn';
+
+  @override
+  String get aiError => 'Không tải được gợi ý. Vui lòng thử lại sau';
+
+  @override
+  String get loadFailed => 'Không tải được thực đơn';
+
+  @override
+  String get retry => 'Thử lại';
+
+  @override
+  String get resetConfirm => 'Xóa tất cả đơn demo?';
+
+  @override
+  String get cancel => 'Hủy';
+
+  @override
+  String get delete => 'Xóa';
 }
