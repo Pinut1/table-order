@@ -11,3 +11,4 @@
 !/build/web
 *.iml
 /.idea
+/node_modules

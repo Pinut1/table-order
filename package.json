@@ -2,8 +2,15 @@
   "name": "table-order-api",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "node --test api_test/*.test.mjs"
+    "test": "node --test api_test/*.test.mjs",
+    "db:migrate": "node tool/migrate.mjs",
+    "db:seed": "node tool/seed.mjs"
+  },
+  "devDependencies": {
+    "pg": "^8.23.1"
   }
 }
