@@ -63,8 +63,7 @@ import 'app_localizations_vi.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -72,8 +71,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -85,20 +83,15 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    GlobalMaterialLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('ko'),
-    Locale('vi'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('ko'), Locale('vi')];
 
   /// No description provided for @customerTab.
   ///
@@ -333,10 +326,63 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'지우기'**
   String get delete;
+
+  /// No description provided for @myOrders.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 주문'**
+  String get myOrders;
+
+  /// No description provided for @ownerLoginTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'사장님 화면은 로그인이 필요해요'**
+  String get ownerLoginTitle;
+
+  /// No description provided for @ownerLoginBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'데모용 사장님 계정으로 바로 들어가 볼 수 있어요. 이 계정은 이 데모 매장의 주문만 볼 수 있어요.'**
+  String get ownerLoginBody;
+
+  /// No description provided for @ownerLoginButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'체험 사장님으로 로그인'**
+  String get ownerLoginButton;
+
+  /// No description provided for @signOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그아웃'**
+  String get signOut;
+
+  /// No description provided for @tableQr.
+  ///
+  /// In ko, this message translates to:
+  /// **'테이블 QR'**
+  String get tableQr;
+
+  /// No description provided for @tableQrHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'휴대폰 카메라로 찍으면 그 테이블의 손님 화면이 열려요. 주문하면 이 화면에 바로 떠요.'**
+  String get tableQrHint;
+
+  /// No description provided for @soldOutItems.
+  ///
+  /// In ko, this message translates to:
+  /// **'품절된 메뉴가 있어요: {names}'**
+  String soldOutItems(String names);
+
+  /// No description provided for @loginFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'로그인하지 못했어요'**
+  String get loginFailed;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -345,8 +391,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'ko', 'vi'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'ko', 'vi'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

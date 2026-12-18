@@ -40,7 +40,7 @@ function fakeSupabase(routes) {
 }
 let ip = 0;
 const req = (extra) => ({ headers: { 'x-real-ip': `10.1.0.${++ip}` }, ...extra });
-const validBody = () => ({ table: 5, idempotencyKey: 'key-12345678', items: [{ itemId: 'bibimbap', qty: 2 }] });
+const validBody = () => ({ table: 5, idempotencyKey: '0f8fad5b-d9cb-469f-a165-70867728950e', items: [{ itemId: 'bibimbap', qty: 2 }] });
 
 test('normalizeItems: 같은 품목은 합치고 id 순으로, 잘못된 값은 거절', () => {
   assert.deepEqual(normalizeItems([{ itemId: 'cola', qty: 1 }, { itemId: 'bibimbap', qty: 1 }, { itemId: 'cola', qty: 2 }]),
@@ -51,11 +51,13 @@ test('normalizeItems: 같은 품목은 합치고 id 순으로, 잘못된 값은 
   }
 });
 
-test('payloadHash: 줄 순서가 달라도 같은 장바구니면 같은 값, 테이블이 다르면 다른 값', () => {
-  const a = payloadHash(5, normalizeItems([{ itemId: 'cola', qty: 1 }, { itemId: 'bibimbap', qty: 2 }]));
-  const b = payloadHash(5, normalizeItems([{ itemId: 'bibimbap', qty: 2 }, { itemId: 'cola', qty: 1 }]));
+test('payloadHash: 줄 순서가 달라도 같은 장바구니면 같은 값, 테이블·매장이 다르면 다른 값', () => {
+  const items = normalizeItems([{ itemId: 'cola', qty: 1 }, { itemId: 'bibimbap', qty: 2 }]);
+  const a = payloadHash('hankki', 5, items);
+  const b = payloadHash('hankki', 5, normalizeItems([{ itemId: 'bibimbap', qty: 2 }, { itemId: 'cola', qty: 1 }]));
   assert.equal(a, b);
-  assert.notEqual(a, payloadHash(6, normalizeItems([{ itemId: 'cola', qty: 1 }, { itemId: 'bibimbap', qty: 2 }])));
+  assert.notEqual(a, payloadHash('hankki', 6, items)); // 다른 테이블
+  assert.notEqual(a, payloadHash('other', 5, items)); // 다른 매장
 });
 
 test('POST: 손님이 보낸 가격은 DB로 넘기지 않고, 정규화한 품목과 해시만 보낸다 → 201', async () => {
@@ -92,7 +94,7 @@ test('POST: 같은 키로 다시 오면 200 + duplicate, 품절 409, 같은 키�
 });
 
 test('POST: 잘못된 테이블·키·품목은 DB를 부르기 전에 400', async () => {
-  for (const patch of [{ table: 0 }, { table: '5' }, { idempotencyKey: 'short' }, { idempotencyKey: 'has space 123' },
+  for (const patch of [{ table: 0 }, { table: '5' }, { idempotencyKey: 'short-key-123' }, { idempotencyKey: 'has space 1234567890' },
     { items: [] }, { items: [{ itemId: 'cola', qty: 99 }] }]) {
     const sb = fakeSupabase([]);
     const res = mockRes();
@@ -111,18 +113,26 @@ test('POST: DB 설정이 없거나 DB가 죽으면 503', async () => {
   assert.equal(b.statusCode, 503);
 });
 
-test('GET: id와 token이 둘 다 맞아야 보이고, 틀리면 404 (있는지도 알려 주지 않음)', async () => {
-  const sb = fakeSupabase([[(c) => c.query.includes(`order_token=eq.${TOKEN}`), { json: [dbOrder] }], [() => true, { json: [] }]]);
+test('GET: token은 헤더로, order_secrets와 맞아야 보이고 틀리면 404 (있는지도 알려 주지 않음)', async () => {
+  const sb = fakeSupabase([
+    [(c) => c.path === '/rest/v1/order_secrets', { json: [{ order_token: TOKEN }] }],
+    [(c) => c.path === '/rest/v1/orders', { json: [dbOrder] }],
+  ]);
+  const get = (id, token) => ({ method: 'GET', query: { id }, headers: { 'x-real-ip': `10.9.0.${++ip}`, 'x-order-token': token } });
   const ok = mockRes();
-  await orders(req({ method: 'GET', query: { id: ORDER_ID, token: TOKEN } }), ok, { env, fetchImpl: sb.fetchImpl });
+  await orders(get(ORDER_ID, TOKEN), ok, { env, fetchImpl: sb.fetchImpl });
   assert.equal(ok.statusCode, 200);
   assert.equal(ok.body.order.status, 'received');
   assert.equal(ok.headers['Cache-Control'], 'no-store');
+  assert.ok(!sb.calls.some((c) => c.query.includes(TOKEN)), 'token이 DB 조회 URL에 들어가면 안 된다');
   const wrong = mockRes();
-  await orders(req({ method: 'GET', query: { id: ORDER_ID, token: 'bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee' } }), wrong, { env, fetchImpl: sb.fetchImpl });
+  await orders(get(ORDER_ID, 'bbbbbbbb-bbbb-4ccc-8ddd-eeeeeeeeeeee'), wrong, { env, fetchImpl: sb.fetchImpl });
   assert.equal(wrong.statusCode, 404);
+  const inQuery = mockRes(); // 예전처럼 URL로 보내면 거절
+  await orders(req({ method: 'GET', query: { id: ORDER_ID, token: TOKEN } }), inQuery, { env, fetchImpl: sb.fetchImpl });
+  assert.equal(inQuery.statusCode, 400);
   const injection = mockRes();
-  await orders(req({ method: 'GET', query: { id: `${ORDER_ID}&order_token=neq.x`, token: TOKEN } }), injection, { env, fetchImpl: sb.fetchImpl });
+  await orders(get(`${ORDER_ID}&select=*`, TOKEN), injection, { env, fetchImpl: sb.fetchImpl });
   assert.equal(injection.statusCode, 400);
 });
 
@@ -143,22 +153,23 @@ test('PATCH: 로그인 안 했거나 토큰이 가짜면 401, DB 함수는 부�
   }
 });
 
-test('PATCH: 사장님이면 advance_order 호출, 다른 화면에서 먼저 바꿨으면 409, 다른 매장 주문은 404', async () => {
+test('PATCH: 사장님이면 advance_order(매장 포함) 호출, 다른 화면에서 먼저 바꿨으면 409, 다른 매장 주문은 404', async () => {
   const sb = fakeSupabase(ownerRoutes([
-    [(c) => c.path === '/rest/v1/orders', { json: [{ id: ORDER_ID }] }],
     [(c) => c.path === '/rest/v1/rpc/advance_order', (c) => (c.body.p_from === 'received'
-      ? { json: { order: { ...dbOrder, status: 'cooking' } } } : { json: { error: 'stale' } })],
+      ? { json: { order: { ...dbOrder, status: 'cooking' } } } : { json: { error: 'stale', current_status: 'served' } })],
   ]));
   const auth = { authorization: 'Bearer good-jwt' };
   const ok = mockRes();
   await orders({ method: 'PATCH', headers: auth, query: { id: ORDER_ID }, body: { from: 'received' } }, ok, { env, fetchImpl: sb.fetchImpl });
   assert.equal(ok.statusCode, 200);
   assert.equal(ok.body.order.status, 'cooking');
+  assert.equal(sb.calls.find((c) => c.path === '/rest/v1/rpc/advance_order').body.p_store_id, 'hankki');
   const stale = mockRes();
   await orders({ method: 'PATCH', headers: auth, query: { id: ORDER_ID }, body: { from: 'cooking' } }, stale, { env, fetchImpl: sb.fetchImpl });
   assert.equal(stale.statusCode, 409);
+  assert.equal(stale.body.currentStatus, 'served');
 
-  const other = fakeSupabase(ownerRoutes([[(c) => c.path === '/rest/v1/orders', { json: [] }]]));
+  const other = fakeSupabase(ownerRoutes([[(c) => c.path === '/rest/v1/rpc/advance_order', { json: { error: 'not_found' } }]]));
   const nf = mockRes();
   await orders({ method: 'PATCH', headers: auth, query: { id: ORDER_ID }, body: { from: 'received' } }, nf, { env, fetchImpl: other.fetchImpl });
   assert.equal(nf.statusCode, 404);
@@ -182,4 +193,33 @@ test('PUT 등 다른 메서드는 405', async () => {
   const res = mockRes();
   await orders({ method: 'PUT', headers: {} }, res, { env });
   assert.equal(res.statusCode, 405);
+});
+
+import demoLogin from '../api/demo-login.js';
+
+test('demo-login: 서버가 대신 로그인해 세션만 돌려주고, 비밀번호는 응답에 없다', async () => {
+  let sent;
+  const fetchImpl = async (url, init) => {
+    sent = { url, body: JSON.parse(init.body), headers: init.headers };
+    return { ok: true, status: 200, json: async () => ({ access_token: 'at', refresh_token: 'rt', expires_in: 3600, user: { id: 'u' } }) };
+  };
+  const denv = { SUPABASE_URL: 'https://x.supabase.co/', SUPABASE_ANON_KEY: 'anon', DEMO_OWNER_EMAIL: 'demo@x.dev', DEMO_OWNER_PASSWORD: 'pw-secret' };
+  const res = mockRes();
+  await demoLogin(req({ method: 'POST' }), res, { env: denv, fetchImpl });
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent.url, 'https://x.supabase.co/auth/v1/token?grant_type=password');
+  assert.equal(sent.body.password, 'pw-secret');
+  assert.deepEqual(Object.keys(res.body).sort(), ['access_token', 'expires_in', 'refresh_token']);
+  assert.ok(!JSON.stringify(res.body).includes('pw-secret'));
+});
+
+test('demo-login: 설정이 없거나 로그인 실패면 503, GET 405, 1분 5회 제한', async () => {
+  const a = mockRes(); await demoLogin(req({ method: 'POST' }), a, { env: {} });
+  assert.equal(a.statusCode, 503);
+  const b = mockRes(); await demoLogin(req({ method: 'GET' }), b, { env: {} });
+  assert.equal(b.statusCode, 405);
+  const same = { method: 'POST', headers: { 'x-real-ip': '10.200.0.1' } };
+  const codes = [];
+  for (let i = 0; i < 6; i++) { const r = mockRes(); await demoLogin(same, r, { env: {} }); codes.push(r.statusCode); }
+  assert.deepEqual(codes, [503, 503, 503, 503, 503, 429]);
 });

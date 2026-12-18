@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../data/order_repository.dart';
 import '../models/menu.dart';
+import '../models/order.dart';
 import '../services/ai_api.dart';
 import '../state/providers.dart';
 import 'format.dart';
@@ -97,6 +99,7 @@ class _CustomerPageState extends ConsumerState<CustomerPage> {
             ],
           ),
         ),
+        const _MyOrdersBar(),
         const _CartBar(),
       ],
     );
@@ -346,6 +349,58 @@ class _AskBoxState extends ConsumerState<_AskBox> {
   }
 }
 
+/// 이 기기에서 넣은 주문의 진행 상태 (서버 모드면 5초마다 갱신)
+class _MyOrdersBar extends ConsumerWidget {
+  const _MyOrdersBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = AppLocalizations.of(context);
+    final mine = ref.watch(myOrdersProvider);
+    if (mine.isEmpty) return const SizedBox.shrink();
+    final label = {
+      OrderStatus.received: t.statusReceived,
+      OrderStatus.cooking: t.statusCooking,
+      OrderStatus.served: t.statusServed,
+    };
+    return Material(
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Row(
+          children: [
+            Text(t.myOrders, style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(width: 8),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final o in mine.take(3))
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: Chip(
+                          key: Key('my-order-${o.id}'),
+                          visualDensity: VisualDensity.compact,
+                          avatar: Icon(switch (o.status) {
+                            OrderStatus.received => Icons.receipt_long,
+                            OrderStatus.cooking => Icons.local_fire_department,
+                            OrderStatus.served => Icons.check_circle,
+                          }, size: 16),
+                          label: Text('#${o.shortCode} · ${label[o.status]}'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CartBar extends ConsumerWidget {
   const _CartBar();
 
@@ -477,7 +532,12 @@ class _CartSheet extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                t.orderFailed,
+                switch (checkout.error) {
+                  OrderRejected(reason: 'sold_out', :final itemIds) => t.soldOutItems(
+                    itemIds.map((id) => menu.byId(id) == null ? id : texts.of(menu.byId(id)!).name).join(', '),
+                  ),
+                  _ => t.orderFailed,
+                },
                 key: const Key('order-error'),
                 style: TextStyle(color: theme.colorScheme.error),
               ),

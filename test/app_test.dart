@@ -90,13 +90,16 @@ Future<T> drive<T>(WidgetTester tester, Future<T> future) async {
   var done = false;
   late T value;
   Object? error;
-  future.then((v) {
-    value = v;
-    done = true;
-  }, onError: (Object e) {
-    error = e;
-    done = true;
-  });
+  future.then(
+    (v) {
+      value = v;
+      done = true;
+    },
+    onError: (Object e) {
+      error = e;
+      done = true;
+    },
+  );
   for (var i = 0; i < 100 && !done; i++) {
     await tester.pump(const Duration(milliseconds: 10));
   }

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../l10n/app_localizations.dart';
+import '../data/remote_order_repository.dart';
 import '../models/order.dart';
 import '../state/providers.dart';
 import 'format.dart';
@@ -10,6 +12,86 @@ import 'format.dart';
 /// 사장님 화면: 접수 → 조리 중 → 완료 칸반. 주방용이라 메뉴명은 항상 한국어.
 class OwnerPage extends ConsumerWidget {
   const OwnerPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final signedIn = ref.watch(ownerSignedInProvider);
+    return switch (signedIn) {
+      AsyncData(value: true) => const _OwnerBoard(),
+      AsyncData(value: false) => const _OwnerLogin(),
+      AsyncError() => const _OwnerLogin(),
+      _ => const Center(child: CircularProgressIndicator()),
+    };
+  }
+}
+
+class _OwnerLogin extends ConsumerStatefulWidget {
+  const _OwnerLogin();
+
+  @override
+  ConsumerState<_OwnerLogin> createState() => _OwnerLoginState();
+}
+
+class _OwnerLoginState extends ConsumerState<_OwnerLogin> {
+  bool _busy = false;
+  bool _failed = false;
+
+  Future<void> _login() async {
+    setState(() {
+      _busy = true;
+      _failed = false;
+    });
+    try {
+      await ref.read(orderRepositoryProvider).signInDemoOwner();
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Card(
+          margin: const EdgeInsets.all(16),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(Icons.storefront, size: 40),
+                const SizedBox(height: 8),
+                Text(t.ownerLoginTitle, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text(t.ownerLoginBody, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                if (_failed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(t.loginFailed, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  ),
+                FilledButton.icon(
+                  key: const Key('demo-owner-login'),
+                  onPressed: _busy ? null : _login,
+                  icon: const Icon(Icons.login),
+                  label: Text(t.ownerLoginButton),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OwnerBoard extends ConsumerWidget {
+  const _OwnerBoard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -81,7 +163,19 @@ class OwnerPage extends ConsumerWidget {
                 ),
               ],
             ),
-            Text(t.kitchenNote, style: Theme.of(context).textTheme.bodySmall),
+            Row(
+              children: [
+                Expanded(child: Text(t.kitchenNote, style: Theme.of(context).textTheme.bodySmall)),
+                TextButton.icon(
+                  key: const Key('table-qr'),
+                  icon: const Icon(Icons.qr_code_2),
+                  label: Text(t.tableQr),
+                  onPressed: () => showDialog<void>(context: context, builder: (_) => const _TableQrDialog()),
+                ),
+                if (ref.watch(orderRepositoryProvider) is RemoteOrderRepository)
+                  TextButton(onPressed: () => ref.read(orderRepositoryProvider).signOut(), child: Text(t.signOut)),
+              ],
+            ),
             const SizedBox(height: 8),
             if (orders.isEmpty)
               Padding(
@@ -155,6 +249,64 @@ class _OrderCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 테이블별 QR — 휴대폰으로 찍으면 ?table=N 손님 화면이 열린다
+class _TableQrDialog extends StatelessWidget {
+  const _TableQrDialog();
+
+  static Uri linkFor(int table) {
+    final base = Uri.base;
+    return Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.port,
+      path: base.path,
+      queryParameters: {'table': '$table'},
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(t.tableQr),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(t.tableQrHint),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 16,
+                runSpacing: 16,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final table in [1, 2, 3, 4])
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        QrImageView(data: linkFor(table).toString(), size: 140, backgroundColor: Colors.white),
+                        Text(t.tableLabel(table)),
+                        SelectableText(linkFor(table).toString(), style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+        ),
+      ],
     );
   }
 }

@@ -25,11 +25,15 @@ class _HomePageState extends ConsumerState<HomePage> {
     final t = AppLocalizations.of(context);
     final menu = ref.watch(menuProvider).value;
     final lang = ref.watch(langProvider);
-    final waiting = ref.watch(ordersProvider).value?.where((o) => o.status != OrderStatus.served).length ?? 0;
+    final linkTable = ref.watch(tableFromLinkProvider);
+    final customerOnly = linkTable != null; // QR로 들어온 손님에게는 사장님 화면을 보여 주지 않는다
+    final waiting = customerOnly
+        ? 0
+        : ref.watch(ordersProvider).value?.where((o) => o.status != OrderStatus.served).length ?? 0;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(menu == null ? '' : '${menu.storeName} · ${t.tableLabel(menu.table)}'),
+        title: Text(menu == null ? '' : '${menu.storeName} · ${t.tableLabel(linkTable ?? menu.table)}'),
         actions: [
           PopupMenuButton<String>(
             key: const Key('lang-menu'),
@@ -44,18 +48,26 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         ],
       ),
-      body: IndexedStack(index: _tab, children: const [CustomerPage(), OwnerPage()]),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.restaurant_menu), label: t.customerTab),
-          NavigationDestination(
-            icon: Badge(isLabelVisible: waiting > 0, label: Text('$waiting'), child: const Icon(Icons.storefront)),
-            label: t.ownerTab,
-          ),
-        ],
-      ),
+      body: customerOnly
+          ? const CustomerPage()
+          : IndexedStack(index: _tab, children: const [CustomerPage(), OwnerPage()]),
+      bottomNavigationBar: customerOnly
+          ? null
+          : NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              destinations: [
+                NavigationDestination(icon: const Icon(Icons.restaurant_menu), label: t.customerTab),
+                NavigationDestination(
+                  icon: Badge(
+                    isLabelVisible: waiting > 0,
+                    label: Text('$waiting'),
+                    child: const Icon(Icons.storefront),
+                  ),
+                  label: t.ownerTab,
+                ),
+              ],
+            ),
     );
   }
 }

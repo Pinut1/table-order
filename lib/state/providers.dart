@@ -38,6 +38,12 @@ class LangNotifier extends Notifier<String> {
 
 final langProvider = NotifierProvider<LangNotifier, String>(LangNotifier.new);
 
+/// QR 링크의 ?table=5 → 5번 테이블. 없으면 null (데모 첫 화면: 손님·사장님 화면을 둘 다 보여 줌)
+final tableFromLinkProvider = Provider<int?>((ref) {
+  final t = int.tryParse(Uri.base.queryParameters['table'] ?? '');
+  return t != null && t >= 1 && t <= 99 ? t : null;
+});
+
 /// AI 번역 재시도 횟수 (언어별). 성공하면 0으로.
 final _translateRetries = <String, int>{};
 const _maxTranslateRetries = 3;
@@ -157,10 +163,10 @@ class CheckoutNotifier extends Notifier<AsyncValue<Order?>> {
         state = const AsyncData(null); // 장바구니에 없어진 메뉴만 남은 경우
         return null;
       }
-      final order = await ref
-          .read(orderRepositoryProvider)
-          .submit(idempotencyKey: _key, table: menu.table, lines: lines);
+      final table = ref.read(tableFromLinkProvider) ?? menu.table;
+      final order = await ref.read(orderRepositoryProvider).submit(idempotencyKey: _key, table: table, lines: lines);
       if (!ref.mounted) return order;
+      ref.read(myOrdersProvider.notifier).track(order);
       _key = _uuid.v4();
       ref.read(cartProvider.notifier).subtract({for (final l in lines) l.itemId: l.qty});
       state = AsyncData(order);
@@ -177,7 +183,49 @@ class CheckoutNotifier extends Notifier<AsyncValue<Order?>> {
 
 final checkoutProvider = NotifierProvider<CheckoutNotifier, AsyncValue<Order?>>(CheckoutNotifier.new);
 
-final ordersProvider = StreamProvider<List<Order>>((ref) => ref.watch(orderRepositoryProvider).watch());
+/// 사장님 로그인 상태 (로컬 데모는 항상 로그인)
+final ownerSignedInProvider = StreamProvider<bool>((ref) => ref.watch(orderRepositoryProvider).ownerSignedIn());
+
+/// 사장님 화면의 주문 목록 — 로그인 상태가 바뀌면 구독을 새로 연다
+final ordersProvider = StreamProvider<List<Order>>((ref) {
+  ref.watch(ownerSignedInProvider);
+  return ref.watch(orderRepositoryProvider).watch();
+});
+
+/// 이 기기(손님)가 넣은 주문과 그 상태. 완료되지 않은 주문은 5초마다 다시 읽는다.
+class MyOrdersNotifier extends Notifier<List<Order>> {
+  Timer? _timer;
+
+  @override
+  List<Order> build() {
+    ref.onDispose(() => _timer?.cancel());
+    return const [];
+  }
+
+  void track(Order order) {
+    state = [order, ...state.where((o) => o.id != order.id)];
+    _timer ??= Timer.periodic(const Duration(seconds: 5), (_) => refreshNow());
+  }
+
+  Future<void> refreshNow() async {
+    final repo = ref.read(orderRepositoryProvider);
+    final pending = state.where((o) => o.status != OrderStatus.served).toList();
+    if (pending.isEmpty) {
+      _timer?.cancel();
+      _timer = null;
+      return;
+    }
+    for (final mine in pending) {
+      final fresh = await repo.refresh(mine).catchError((Object _) => null);
+      if (!ref.mounted) return;
+      if (fresh != null && fresh.status != mine.status) {
+        state = [for (final o in state) o.id == fresh.id ? fresh : o];
+      }
+    }
+  }
+}
+
+final myOrdersProvider = NotifierProvider<MyOrdersNotifier, List<Order>>(MyOrdersNotifier.new);
 
 class RecommendNotifier extends Notifier<AsyncValue<Recommendation?>> {
   // 언어를 바꾸면 이전 언어로 된 추천 문장은 지운다
