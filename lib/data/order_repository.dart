@@ -20,6 +20,31 @@ abstract class OrderRepository {
   Future<void> advance(String orderId);
 
   Future<void> clear();
+
+  /// 손님이 자기 주문의 지금 상태를 다시 읽는다 (서버 주문이면 token으로).
+  /// null = 주문이 없어짐(지워짐). 예외 = 잠깐 실패(다음에 다시).
+  Future<Order?> refresh(Order mine);
+
+  /// 사장님 화면을 볼 수 있는지 (로컬 데모는 항상 true, 서버 모드는 로그인해야 true)
+  Stream<bool> ownerSignedIn();
+
+  Future<void> signInDemoOwner();
+
+  Future<void> signOut();
+}
+
+/// 사장님 로그인이 만료·취소됨 (공개 데모라 누군가 전체 로그아웃을 했을 수도 있다) → 다시 로그인
+class OwnerSessionExpired implements Exception {
+  const OwnerSessionExpired();
+}
+
+/// 서버가 주문을 거절한 이유 (품절·같은 키 다른 내용·모르는 메뉴)
+class OrderRejected implements Exception {
+  const OrderRejected(this.reason, [this.itemIds = const []]);
+  final String reason;
+  final List<String> itemIds;
+  @override
+  String toString() => 'OrderRejected($reason, $itemIds)';
 }
 
 class LocalOrderRepository implements OrderRepository {
@@ -108,6 +133,23 @@ class LocalOrderRepository implements OrderRepository {
   Future<void> clear() => _commitWith((_) => const []);
 
   void dispose() => _changes.close();
+
+  @override
+  Future<Order?> refresh(Order mine) async {
+    for (final o in _orders) {
+      if (o.id == mine.id) return o;
+    }
+    return null;
+  }
+
+  @override
+  Stream<bool> ownerSignedIn() => Stream.value(true);
+
+  @override
+  Future<void> signInDemoOwner() async {}
+
+  @override
+  Future<void> signOut() async {}
 
   // 쓰기는 한 번에 하나씩: 앞의 쓰기가 끝난 뒤의 목록을 보고 다음 변경을 만든다.
   // (동시에 둘이 같은 옛 목록을 복사해 저장하면 먼저 저장한 주문이 사라진다)

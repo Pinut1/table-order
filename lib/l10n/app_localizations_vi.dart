@@ -132,4 +132,42 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get delete => 'Xóa';
+
+  @override
+  String get myOrders => 'Đơn của tôi';
+
+  @override
+  String get ownerLoginTitle => 'Màn hình chủ quán cần đăng nhập';
+
+  @override
+  String get ownerLoginBody => 'Hãy thử bằng tài khoản chủ quán demo. Tài khoản này chỉ xem được đơn của quán demo.';
+
+  @override
+  String get ownerLoginButton => 'Đăng nhập chủ quán demo';
+
+  @override
+  String get signOut => 'Đăng xuất';
+
+  @override
+  String get tableQr => 'Mã QR bàn';
+
+  @override
+  String get tableQrHint => 'Quét bằng điện thoại để mở màn hình khách của bàn đó. Đơn sẽ hiện ngay ở đây.';
+
+  @override
+  String soldOutItems(String names) {
+    return 'Hết món: $names';
+  }
+
+  @override
+  String get loginFailed => 'Không đăng nhập được';
+
+  @override
+  String get reconnecting => 'Mất kết nối đơn trực tiếp. Đang kết nối lại…';
+
+  @override
+  String get sessionExpired => 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại';
+
+  @override
+  String get actionFailed => 'Chưa thực hiện được. Vui lòng thử lại';
 }

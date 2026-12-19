@@ -28,6 +28,7 @@ class Order {
     required this.lines,
     required this.createdAt,
     required this.status,
+    this.token,
   });
 
   final String id;
@@ -36,6 +37,9 @@ class Order {
   final List<OrderLine> lines;
   final DateTime createdAt;
   final OrderStatus status;
+
+  /// 서버 주문일 때 손님이 자기 주문 상태를 조회할 비밀값 (주방 화면 주문에는 없음)
+  final String? token;
 
   int get total => lines.fold(0, (sum, l) => sum + l.subtotal);
   String get shortCode => id.substring(0, 4).toUpperCase();
@@ -47,6 +51,7 @@ class Order {
     lines: lines,
     createdAt: createdAt,
     status: status ?? this.status,
+    token: token,
   );
 
   Map<String, dynamic> toJson() => {
@@ -66,4 +71,26 @@ class Order {
     createdAt: DateTime.parse(j['createdAt'] as String),
     status: OrderStatus.values.byName(j['status'] as String),
   );
+
+  /// 서버(API·DB)가 주는 모양 → Order. API는 camelCase, DB 조회는 snake_case라 둘 다 받는다.
+  factory Order.fromServer(Map<String, dynamic> j, {String? token}) {
+    final items = (j['lines'] ?? j['items'] ?? const []) as List;
+    return Order(
+      id: j['id'] as String,
+      idempotencyKey: '',
+      table: (j['table'] ?? j['table_no']) as int,
+      status: OrderStatus.values.byName(j['status'] as String),
+      createdAt: DateTime.parse((j['createdAt'] ?? j['created_at']) as String).toLocal(),
+      token: token,
+      lines: [
+        for (final i in items.cast<Map<String, dynamic>>())
+          OrderLine(
+            itemId: (i['itemId'] ?? i['menu_id']) as String,
+            nameKo: (i['nameKo'] ?? i['name_ko']) as String,
+            unitPrice: (i['unitPrice'] ?? i['unit_price']) as int,
+            qty: i['qty'] as int,
+          ),
+      ],
+    );
+  }
 }

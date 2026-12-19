@@ -38,5 +38,17 @@
   "retry": "Retry",
   "resetConfirm": "Clear all demo orders?",
   "cancel": "Cancel",
-  "delete": "Clear"
+  "delete": "Clear",
+  "myOrders": "My orders",
+  "ownerLoginTitle": "The owner screen needs a login",
+  "ownerLoginBody": "Try it with the demo owner account. It can only see this demo store's orders.",
+  "ownerLoginButton": "Log in as demo owner",
+  "signOut": "Log out",
+  "tableQr": "Table QR",
+  "tableQrHint": "Scan with a phone to open that table's customer screen. Orders show up here right away.",
+  "soldOutItems": "Sold out: {names}",
+  "loginFailed": "Couldn't log in",
+  "reconnecting": "Lost the live order connection. Reconnecting…",
+  "sessionExpired": "Your login expired. Please log in again",
+  "actionFailed": "That didn't go through. Please try again"
 }

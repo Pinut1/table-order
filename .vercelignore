@@ -1,4 +1,7 @@
 # Vercel에는 미리 빌드한 build/web 과 api/, assets/ 만 올린다 (앞의 / = 저장소 최상위만)
+# .vercelignore가 있으면 .gitignore는 무시되므로 비밀 파일도 여기서 직접 막는다
+.env*
+/.vercel
 /.dart_tool
 /android
 /ios
@@ -6,8 +9,11 @@
 /test
 /api_test
 /tool
+/docs
+/supabase
 /web
 /build/*
 !/build/web
 *.iml
 /.idea
+/node_modules

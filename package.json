@@ -2,8 +2,17 @@
   "name": "table-order-api",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "node --test api_test/*.test.mjs"
+    "test": "node --test api_test/*.test.mjs",
+    "db:migrate": "node tool/migrate.mjs",
+    "db:seed": "node tool/seed.mjs",
+    "db:verify": "node tool/verify-db.mjs && node tool/verify-realtime.mjs"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "pg": "^8.23.1"
   }
 }

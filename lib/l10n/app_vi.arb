@@ -38,5 +38,17 @@
   "retry": "Thử lại",
   "resetConfirm": "Xóa tất cả đơn demo?",
   "cancel": "Hủy",
-  "delete": "Xóa"
+  "delete": "Xóa",
+  "myOrders": "Đơn của tôi",
+  "ownerLoginTitle": "Màn hình chủ quán cần đăng nhập",
+  "ownerLoginBody": "Hãy thử bằng tài khoản chủ quán demo. Tài khoản này chỉ xem được đơn của quán demo.",
+  "ownerLoginButton": "Đăng nhập chủ quán demo",
+  "signOut": "Đăng xuất",
+  "tableQr": "Mã QR bàn",
+  "tableQrHint": "Quét bằng điện thoại để mở màn hình khách của bàn đó. Đơn sẽ hiện ngay ở đây.",
+  "soldOutItems": "Hết món: {names}",
+  "loginFailed": "Không đăng nhập được",
+  "reconnecting": "Mất kết nối đơn trực tiếp. Đang kết nối lại…",
+  "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại",
+  "actionFailed": "Chưa thực hiện được. Vui lòng thử lại"
 }
