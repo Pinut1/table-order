@@ -63,8 +63,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get total => 'Total';
 
   @override
-  String get askHint =>
-      'What would you like? e.g. something filling, not spicy';
+  String get askHint => 'What would you like? e.g. something filling, not spicy';
 
   @override
   String get askButton => 'Suggest';
@@ -76,8 +75,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keywordPick => 'Keyword picks (AI offline)';
 
   @override
-  String get noPick =>
-      'Couldn\'t find a match. Could you try asking differently?';
+  String get noPick => 'Couldn\'t find a match. Could you try asking differently?';
 
   @override
   String get rateLimited => 'Please try again in a moment';
@@ -142,8 +140,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownerLoginTitle => 'The owner screen needs a login';
 
   @override
-  String get ownerLoginBody =>
-      'Try it with the demo owner account. It can only see this demo store\'s orders.';
+  String get ownerLoginBody => 'Try it with the demo owner account. It can only see this demo store\'s orders.';
 
   @override
   String get ownerLoginButton => 'Log in as demo owner';
@@ -155,8 +152,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tableQr => 'Table QR';
 
   @override
-  String get tableQrHint =>
-      'Scan with a phone to open that table\'s customer screen. Orders show up here right away.';
+  String get tableQrHint => 'Scan with a phone to open that table\'s customer screen. Orders show up here right away.';
 
   @override
   String soldOutItems(String names) {
@@ -174,4 +170,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionFailed => 'That didn\'t go through. Please try again';
+
+  @override
+  String get soldOut => 'Sold out';
+
+  @override
+  String get translatedByStore => 'Store translation';
+
+  @override
+  String get menuTab => 'Menu';
+
+  @override
+  String get localMenuReadOnly => 'Menu editing is available in the deployed version connected to the server';
+
+  @override
+  String get price => 'Price';
+
+  @override
+  String get nameKo => 'Name (Korean)';
+
+  @override
+  String get descriptionKo => 'Description (Korean)';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get translationReviewed => 'Reviewed';
+
+  @override
+  String get translationDraft => 'Not reviewed';
+
+  @override
+  String get translationStale => 'Needs re-translation';
+
+  @override
+  String get translationMissing => 'Missing';
+
+  @override
+  String get aiDraft => 'AI draft';
+
+  @override
+  String get reviewAndSave => 'Review & save';
+
+  @override
+  String get translationHint =>
+      'Don\'t use the AI draft as is — read it, fix it, then save. Saved translations are shown to customers.';
+
+  @override
+  String get resetMenu => 'Reset demo menu';
+
+  @override
+  String get resetMenuConfirm => 'Reset menu, prices, sold-out and translations to the start?';
+
+  @override
+  String get topToday => 'Today\'s best sellers';
+
+  @override
+  String get staleNote =>
+      'Items whose Korean changed show in Korean to customers until the translation is reviewed again';
 }

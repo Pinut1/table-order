@@ -136,12 +136,12 @@ class _SourceBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final ai = source == TextSource.ai;
-    return Chip(
-      avatar: Icon(ai ? Icons.auto_awesome : Icons.menu_book, size: 16),
-      label: Text(ai ? t.translatedByAi : t.translatedFallback),
-      visualDensity: VisualDensity.compact,
-    );
+    final (icon, label) = switch (source) {
+      TextSource.ai => (Icons.auto_awesome, t.translatedByAi),
+      TextSource.server => (Icons.storefront, t.translatedByStore),
+      _ => (Icons.menu_book, t.translatedFallback),
+    };
+    return Chip(avatar: Icon(icon, size: 16), label: Text(label), visualDensity: VisualDensity.compact);
   }
 }
 
@@ -155,11 +155,12 @@ class _MenuCard extends ConsumerWidget {
     final lang = ref.watch(langProvider);
     final qty = ref.watch(cartProvider.select((c) => c[item.id] ?? 0));
     final theme = Theme.of(context);
-    return Card(
+    final soldOut = item.isSoldOut;
+    final card = Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('menu-${item.id}'),
-        onTap: () => ref.read(cartProvider.notifier).add(item.id),
+        onTap: soldOut ? null : () => ref.read(cartProvider.notifier).add(item.id),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -169,6 +170,16 @@ class _MenuCard extends ConsumerWidget {
                 children: [
                   Text(item.emoji, style: _emojiStyle),
                   const Spacer(),
+                  if (soldOut)
+                    Container(
+                      key: Key('sold-out-${item.id}'),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(AppLocalizations.of(context).soldOut, style: theme.textTheme.labelMedium),
+                    ),
                   if (item.tags.contains('spicy')) const Text('🌶', style: _badgeStyle),
                   if (item.tags.contains('vegetarian')) const Text('🥬', style: _badgeStyle),
                 ],
@@ -215,7 +226,7 @@ class _MenuCard extends ConsumerWidget {
                   _QtyButton(
                     icon: Icons.add_circle,
                     color: theme.colorScheme.primary,
-                    onPressed: () => ref.read(cartProvider.notifier).add(item.id),
+                    onPressed: soldOut ? null : () => ref.read(cartProvider.notifier).add(item.id),
                   ),
                 ],
               ),
@@ -224,13 +235,14 @@ class _MenuCard extends ConsumerWidget {
         ),
       ),
     );
+    return soldOut ? Opacity(opacity: 0.55, child: card) : card;
   }
 }
 
 class _QtyButton extends StatelessWidget {
   const _QtyButton({required this.icon, required this.onPressed, this.color});
   final IconData icon;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Color? color;
 
   @override

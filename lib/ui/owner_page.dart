@@ -11,14 +11,23 @@ import '../state/providers.dart';
 import 'format.dart';
 
 /// 사장님 화면: 접수 → 조리 중 → 완료 칸반. 주방용이라 메뉴명은 항상 한국어.
-class OwnerPage extends ConsumerWidget {
+class OwnerPage extends StatelessWidget {
   const OwnerPage({super.key});
+
+  @override
+  Widget build(BuildContext context) => const OwnerGate(child: _OwnerBoard());
+}
+
+/// 사장님 로그인이 되어 있을 때만 [child]를 보여 준다 (주문 칸반·메뉴 관리가 같이 쓴다)
+class OwnerGate extends ConsumerWidget {
+  const OwnerGate({super.key, required this.child});
+  final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final signedIn = ref.watch(ownerSignedInProvider);
     return switch (signedIn) {
-      AsyncData(value: true) => const _OwnerBoard(),
+      AsyncData(value: true) => child,
       AsyncData(value: false) => const _OwnerLogin(),
       AsyncError() => const _OwnerLogin(),
       _ => const Center(child: CircularProgressIndicator()),
@@ -105,6 +114,13 @@ class _OwnerBoard extends ConsumerWidget {
         .where((o) => o.createdAt.year == now.year && o.createdAt.month == now.month && o.createdAt.day == now.day)
         .toList();
     final total = today.fold(0, (s, o) => s + o.total);
+    final sold = <String, int>{};
+    for (final o in today) {
+      for (final l in o.lines) {
+        sold[l.nameKo] = (sold[l.nameKo] ?? 0) + l.qty;
+      }
+    }
+    final top = (sold.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).take(3).toList();
     final labels = {
       OrderStatus.received: t.statusReceived,
       OrderStatus.cooking: t.statusCooking,
@@ -177,6 +193,20 @@ class _OwnerBoard extends ConsumerWidget {
                 ),
               ],
             ),
+            if (top.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Wrap(
+                  key: const Key('top-today'),
+                  spacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(t.topToday, style: Theme.of(context).textTheme.labelLarge),
+                    for (final (i, e) in top.indexed)
+                      Chip(visualDensity: VisualDensity.compact, label: Text('${i + 1}. ${e.key} ${e.value}')),
+                  ],
+                ),
+              ),
             Row(
               children: [
                 Expanded(child: Text(t.kitchenNote, style: Theme.of(context).textTheme.bodySmall)),

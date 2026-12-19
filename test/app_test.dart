@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:table_order/data/menu_repository.dart';
 import 'package:table_order/data/order_repository.dart';
 import 'package:table_order/main.dart';
 import 'package:table_order/models/menu.dart';
@@ -33,6 +34,7 @@ Future<LocalOrderRepository> pumpApp(
   AiApi? ai,
   Size size = const Size(1200, 1600),
   LocalOrderRepository Function(SharedPreferences prefs)? repoBuilder,
+  MenuRepository? menuRepo,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -42,7 +44,11 @@ Future<LocalOrderRepository> pumpApp(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [orderRepositoryProvider.overrideWithValue(repo), aiApiProvider.overrideWithValue(ai ?? FakeAiApi())],
+      overrides: [
+        orderRepositoryProvider.overrideWithValue(repo),
+        aiApiProvider.overrideWithValue(ai ?? FakeAiApi()),
+        if (menuRepo != null) menuRepositoryProvider.overrideWithValue(menuRepo),
+      ],
       child: const TableOrderApp(),
     ),
   );
@@ -491,6 +497,128 @@ void main() {
     expect(repo.calls, 1);
     expect(checkout.currentKey, isNot(before));
   });
+  // ---- 3단계: 품절·서버 번역·메뉴 관리 ----
+  testWidgets('품절 메뉴는 배지가 붙고 눌러도 담기지 않는다', (tester) async {
+    await pumpApp(tester, menuRepo: FakeMenuRepo(soldOut: {'bibimbap'}));
+    expect(find.byKey(const Key('sold-out-bibimbap')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('menu-bibimbap')));
+    await tester.pump();
+    expect(find.byKey(const Key('cart-summary')), findsNothing);
+  });
+
+  testWidgets('서버 번역: 한국어가 바뀌어 맞지 않는(stale) 번역은 손님에게 보여 주지 않고 한국어로', (tester) async {
+    await pumpApp(tester, menuRepo: FakeMenuRepo());
+    await setLang(tester, 'English');
+    expect(find.text('Bibimbap (reviewed)'), findsOneWidget);
+    expect(find.text('OLD Kimchi stew'), findsNothing);
+    expect(find.text('김치찌개'), findsWidgets);
+    expect(find.text('Store translation'), findsOneWidget);
+  });
+
+  testWidgets('주문 중 품절로 거절되면 그 메뉴는 장바구니에서 빠지고 이유가 보인다', (tester) async {
+    await pumpApp(tester, repoBuilder: (prefs) => SoldOutRepo(prefs));
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    container.read(cartProvider.notifier).add('bibimbap');
+    container.read(cartProvider.notifier).add('cola');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-cart')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('submit-order')));
+    await tester.pumpAndSettle();
+    expect(container.read(cartProvider), {'cola': 1});
+    expect(find.textContaining('품절된 메뉴가 있어요: 비빔밥'), findsOneWidget);
+  });
+
+  testWidgets('로컬 데모에서는 메뉴 관리 대신 안내만', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('메뉴 관리'));
+    await tester.pumpAndSettle();
+    expect(find.text('메뉴 관리는 서버에 연결된 배포 버전에서 할 수 있어요'), findsOneWidget);
+  });
+
+  testWidgets('메뉴 관리: 품절 스위치, AI 초안을 고쳐서 저장하면 고친 내용이 저장된다', (tester) async {
+    final menuRepo = FakeMenuRepo(editable: true);
+    await pumpApp(tester, menuRepo: menuRepo);
+    await tester.tap(find.text('메뉴 관리'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sold-out-switch-cola')));
+    await tester.pumpAndSettle();
+    expect(menuRepo.updates.single, ('cola', true));
+
+    await tester.tap(find.byKey(const Key('translate-bibimbap')));
+    await tester.pumpAndSettle();
+    expect(find.text('Draft name'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('draft-en-name')), 'Bibimbap (fixed)');
+    await tester.tap(find.byKey(const Key('save-translation')));
+    await tester.pumpAndSettle();
+    expect(menuRepo.saved.single.$1, 'bibimbap');
+    expect(menuRepo.saved.single.$2['en']!.name, 'Bibimbap (fixed)');
+    expect(menuRepo.saved.single.$2['vi']!.name, 'Nháp');
+  });
+}
+
+/// 서버 메뉴처럼 동작하는 가짜 (번역 상태 포함)
+class FakeMenuRepo implements MenuRepository {
+  FakeMenuRepo({this.soldOut = const {}, this.editable = false});
+  final Set<String> soldOut;
+  final bool editable;
+  final updates = <(String, bool?)>[];
+  final saved = <(String, Map<String, LocalizedText>)>[];
+
+  @override
+  Future<Menu> load() async {
+    final base = await AssetMenuRepository().load();
+    return Menu(
+      storeName: base.storeName,
+      table: base.table,
+      version: base.version,
+      categoryIds: base.categoryIds,
+      items: [
+        for (final i in base.items)
+          MenuItem(
+            id: i.id,
+            category: i.category,
+            name: i.name,
+            description: i.description,
+            price: i.price,
+            tags: i.tags,
+            emoji: i.emoji,
+            isSoldOut: soldOut.contains(i.id),
+          ),
+      ],
+      translations: {
+        'en': {
+          'bibimbap': const MenuTranslation('Bibimbap (reviewed)', 'rice', TranslationStatus.reviewed),
+          'kimchi-jjigae': const MenuTranslation('OLD Kimchi stew', 'old', TranslationStatus.stale),
+        },
+        'vi': const {},
+      },
+    );
+  }
+
+  @override
+  Stream<void> changes() => const Stream.empty();
+  @override
+  bool get canEdit => editable;
+  @override
+  Future<void> update(String id, {int? price, bool? isSoldOut, String? nameKo, String? descriptionKo}) async =>
+      updates.add((id, isSoldOut));
+  @override
+  Future<Map<String, LocalizedText>> draftTranslation(String id) async => {
+    'en': const LocalizedText('Draft name', 'draft desc'),
+    'vi': const LocalizedText('Nháp', 'mô tả'),
+  };
+  @override
+  Future<void> saveTranslation(String id, Map<String, LocalizedText> byLang) async => saved.add((id, byLang));
+  @override
+  Future<void> resetDemo() async {}
+}
+
+class SoldOutRepo extends LocalOrderRepository {
+  SoldOutRepo(super.prefs) : super(latency: Duration.zero);
+  @override
+  Future<Order> submit({required String idempotencyKey, required int table, required List<OrderLine> lines}) async =>
+      throw const OrderRejected('sold_out', ['bibimbap']);
 }
 
 class ConflictRepo extends LocalOrderRepository {
