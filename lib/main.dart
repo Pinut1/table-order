@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
+import 'data/menu_repository.dart';
 import 'data/order_repository.dart';
 import 'data/remote_order_repository.dart';
 import 'l10n/app_localizations.dart';
@@ -23,6 +24,8 @@ Future<void> main() async {
   runApp(
     ProviderScope(
       overrides: [
+        if (remote)
+          menuRepositoryProvider.overrideWith((ref) => RemoteMenuRepository(supabase: Supabase.instance.client)),
         orderRepositoryProvider.overrideWith((ref) {
           if (remote) {
             return RemoteOrderRepository(supabase: Supabase.instance.client);

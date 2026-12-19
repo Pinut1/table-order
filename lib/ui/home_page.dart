@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/order.dart';
 import '../state/providers.dart';
 import 'customer_page.dart';
+import 'menu_admin_page.dart';
 import 'owner_page.dart';
 
 /// 데모라 한 화면에서 손님 태블릿과 사장님 화면을 오가게 했다.
@@ -50,7 +51,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
       body: customerOnly
           ? const CustomerPage()
-          : IndexedStack(index: _tab, children: const [CustomerPage(), OwnerPage()]),
+          : IndexedStack(index: _tab, children: const [CustomerPage(), OwnerPage(), MenuAdminPage()]),
       bottomNavigationBar: customerOnly
           ? null
           : NavigationBar(
@@ -66,6 +67,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   ),
                   label: t.ownerTab,
                 ),
+                NavigationDestination(icon: const Icon(Icons.menu_book), label: t.menuTab),
               ],
             ),
     );

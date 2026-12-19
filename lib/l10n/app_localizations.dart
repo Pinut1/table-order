@@ -405,6 +405,144 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'처리하지 못했어요. 다시 눌러 주세요'**
   String get actionFailed;
+
+  /// No description provided for @soldOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'품절'**
+  String get soldOut;
+
+  /// No description provided for @translatedByStore.
+  ///
+  /// In ko, this message translates to:
+  /// **'매장 번역'**
+  String get translatedByStore;
+
+  /// No description provided for @menuTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'메뉴 관리'**
+  String get menuTab;
+
+  /// No description provided for @localMenuReadOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'메뉴 관리는 서버에 연결된 배포 버전에서 할 수 있어요'**
+  String get localMenuReadOnly;
+
+  /// No description provided for @price.
+  ///
+  /// In ko, this message translates to:
+  /// **'가격'**
+  String get price;
+
+  /// No description provided for @nameKo.
+  ///
+  /// In ko, this message translates to:
+  /// **'메뉴 이름 (한국어)'**
+  String get nameKo;
+
+  /// No description provided for @descriptionKo.
+  ///
+  /// In ko, this message translates to:
+  /// **'설명 (한국어)'**
+  String get descriptionKo;
+
+  /// No description provided for @save.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장'**
+  String get save;
+
+  /// No description provided for @edit.
+  ///
+  /// In ko, this message translates to:
+  /// **'수정'**
+  String get edit;
+
+  /// No description provided for @translationReviewed.
+  ///
+  /// In ko, this message translates to:
+  /// **'확인됨'**
+  String get translationReviewed;
+
+  /// No description provided for @translationDraft.
+  ///
+  /// In ko, this message translates to:
+  /// **'확인 전'**
+  String get translationDraft;
+
+  /// No description provided for @translationStale.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 번역 필요'**
+  String get translationStale;
+
+  /// No description provided for @translationMissing.
+  ///
+  /// In ko, this message translates to:
+  /// **'번역 없음'**
+  String get translationMissing;
+
+  /// No description provided for @aiDraft.
+  ///
+  /// In ko, this message translates to:
+  /// **'AI 번역 초안'**
+  String get aiDraft;
+
+  /// No description provided for @reviewAndSave.
+  ///
+  /// In ko, this message translates to:
+  /// **'확인하고 저장'**
+  String get reviewAndSave;
+
+  /// No description provided for @translationHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'AI 초안을 그대로 쓰지 말고 읽어 보고 고친 뒤 저장하세요. 저장한 번역이 손님 화면에 나가요.'**
+  String get translationHint;
+
+  /// No description provided for @resetMenu.
+  ///
+  /// In ko, this message translates to:
+  /// **'데모 메뉴 되돌리기'**
+  String get resetMenu;
+
+  /// No description provided for @resetMenuConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'메뉴·가격·품절·번역을 처음 상태로 되돌릴까요?'**
+  String get resetMenuConfirm;
+
+  /// No description provided for @topToday.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 많이 팔린 메뉴'**
+  String get topToday;
+
+  /// No description provided for @staleNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'한국어가 바뀐 메뉴는 번역을 다시 확인할 때까지 손님에게 한국어로 보여요'**
+  String get staleNote;
+
+  /// No description provided for @sourceChanged.
+  ///
+  /// In ko, this message translates to:
+  /// **'그사이 한국어 메뉴가 바뀌었어요. AI 초안을 다시 만들어 주세요'**
+  String get sourceChanged;
+
+  /// No description provided for @removeSoldOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'품절된 메뉴를 빼야 주문할 수 있어요'**
+  String get removeSoldOut;
+
+  /// No description provided for @priceChanged.
+  ///
+  /// In ko, this message translates to:
+  /// **'가격이 바뀌어 {total}으로 주문됐어요 (#{code})'**
+  String priceChanged(String total, String code);
 }
 
 class _AppLocalizationsDelegate

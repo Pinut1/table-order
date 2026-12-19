@@ -21,11 +21,9 @@ const upsert = (table, rows) =>
   call(`/rest/v1/${table}`, { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
 
 await upsert('stores', [{ id: STORE_ID, name: menu.store.name, menu_version: menu.store.version }]);
-await upsert('menus', menu.items.map((i, n) => ({
-  id: i.id, store_id: STORE_ID, category: i.category, name_ko: i.name, description_ko: i.description,
-  price: i.price, tags: i.tags, emoji: i.emoji, sort: n,
-})));
-console.log('seeded store + menus', menu.items.length);
+const { resetDemoMenu } = await import('../api/_lib/demo-menu.js');
+await resetDemoMenu(STORE_ID, { env: process.env });
+console.log('seeded store + menus + translations', menu.items.length);
 
 // 데모 사장님: 있으면 비밀번호만 맞추고, 없으면 만든다
 const users = await call('/auth/v1/admin/users?per_page=200');

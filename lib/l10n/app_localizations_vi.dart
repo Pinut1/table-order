@@ -173,4 +173,80 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get actionFailed => 'Chưa thực hiện được. Vui lòng thử lại';
+
+  @override
+  String get soldOut => 'Hết món';
+
+  @override
+  String get translatedByStore => 'Bản dịch của quán';
+
+  @override
+  String get menuTab => 'Thực đơn';
+
+  @override
+  String get localMenuReadOnly =>
+      'Chỉnh sửa thực đơn chỉ có ở bản triển khai kết nối máy chủ';
+
+  @override
+  String get price => 'Giá';
+
+  @override
+  String get nameKo => 'Tên món (tiếng Hàn)';
+
+  @override
+  String get descriptionKo => 'Mô tả (tiếng Hàn)';
+
+  @override
+  String get save => 'Lưu';
+
+  @override
+  String get edit => 'Sửa';
+
+  @override
+  String get translationReviewed => 'Đã duyệt';
+
+  @override
+  String get translationDraft => 'Chưa duyệt';
+
+  @override
+  String get translationStale => 'Cần dịch lại';
+
+  @override
+  String get translationMissing => 'Chưa có';
+
+  @override
+  String get aiDraft => 'Bản nháp AI';
+
+  @override
+  String get reviewAndSave => 'Duyệt và lưu';
+
+  @override
+  String get translationHint =>
+      'Đừng dùng nguyên bản nháp AI — hãy đọc, sửa rồi lưu. Bản dịch đã lưu sẽ hiện cho khách.';
+
+  @override
+  String get resetMenu => 'Khôi phục thực đơn demo';
+
+  @override
+  String get resetMenuConfirm =>
+      'Khôi phục thực đơn, giá, hết món và bản dịch về ban đầu?';
+
+  @override
+  String get topToday => 'Món bán chạy hôm nay';
+
+  @override
+  String get staleNote =>
+      'Món đã đổi tiếng Hàn sẽ hiện bằng tiếng Hàn cho khách cho đến khi bản dịch được duyệt lại';
+
+  @override
+  String get sourceChanged =>
+      'Tên món tiếng Hàn vừa thay đổi. Hãy tạo lại bản nháp AI';
+
+  @override
+  String get removeSoldOut => 'Hãy bỏ món đã hết để đặt';
+
+  @override
+  String priceChanged(String total, String code) {
+    return 'Giá đã thay đổi — đã đặt với $total (#$code)';
+  }
 }

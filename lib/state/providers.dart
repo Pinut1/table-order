@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../data/menu_repository.dart';
 import '../data/order_repository.dart';
 
 import '../models/menu.dart';
@@ -19,9 +20,14 @@ final aiApiProvider = Provider<AiApi>((ref) {
   return api;
 });
 
+final menuRepositoryProvider = Provider<MenuRepository>((ref) => AssetMenuRepository());
+
+/// 메뉴가 바뀌었다는 실시간 신호 (서버 모드: 품절·가격이 바뀌면 손님 화면이 바로 다시 읽는다)
+final menuChangesProvider = StreamProvider<void>((ref) => ref.watch(menuRepositoryProvider).changes());
+
 final menuProvider = FutureProvider<Menu>((ref) async {
-  final raw = await rootBundle.loadString('assets/menu.json', cache: false);
-  return Menu.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  ref.watch(menuChangesProvider); // 신호가 오면 다시 읽는다 (그동안 화면은 이전 메뉴를 계속 보여 준다)
+  return ref.watch(menuRepositoryProvider).load();
 });
 
 class LangNotifier extends Notifier<String> {
@@ -58,6 +64,14 @@ final menuTextsProvider = FutureProvider.autoDispose.family<MenuTexts, String>((
   final menu = await ref.watch(menuProvider.future);
   if (lang == 'ko') {
     return MenuTexts(TextSource.original, {for (final i in menu.items) i.id: LocalizedText(i.name, i.description)});
+  }
+  // 서버 메뉴: DB에 저장된 번역. 한국어가 바뀌어 맞지 않는 번역(stale)은 보여 주지 않고 한국어로 둔다.
+  if (menu.translations case final all?) {
+    final byId = all[lang] ?? const {};
+    return MenuTexts(TextSource.server, {
+      for (final e in byId.entries)
+        if (e.value.status != TranslationStatus.stale) e.key: LocalizedText(e.value.name, e.value.description),
+    });
   }
   final ai = await ref.read(aiApiProvider).translate(lang);
   if (ai != null) {
@@ -140,6 +154,7 @@ class CheckoutNotifier extends Notifier<AsyncValue<Order?>> {
         _changedWhileSending = true;
       } else {
         _key = _uuid.v4();
+        if (state.hasError) state = const AsyncData(null); // 장바구니를 고쳤으면 이전 실패 안내는 지운다
       }
     });
     return const AsyncData(null);
@@ -177,6 +192,11 @@ class CheckoutNotifier extends Notifier<AsyncValue<Order?>> {
       return order;
     } catch (e, st) {
       if (!ref.mounted) return null;
+      // 담아 둔 사이에 품절된 메뉴는 장바구니에서 빼고 메뉴를 다시 읽는다 (안내 문구는 화면이 이유와 함께 보여 준다)
+      if (e is OrderRejected && e.reason == 'sold_out') {
+        ref.read(cartProvider.notifier).subtract({for (final id in e.itemIds) id: 1 << 30});
+        ref.invalidate(menuProvider);
+      }
       // 같은 장바구니로 다시 누르면 같은 키(= 같은 주문), 보내는 동안 장바구니가 바뀌었으면 새 주문이므로 새 키.
       // 서버가 "같은 키·다른 내용"(conflict)이라고 하면 이 키는 더 못 쓰므로 새 키.
       if (_changedWhileSending || (e is OrderRejected && e.reason == 'conflict')) _key = _uuid.v4();

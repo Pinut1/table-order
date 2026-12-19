@@ -5,7 +5,7 @@ import { AiUnavailable, LLM_TIMEOUT_MS, MAX_OUTPUT_TOKENS } from './gemini.js';
 
 const ENDPOINT = 'https://ollama.com/api/chat';
 
-export async function generateJson({ system, prompt, schema, fetchImpl = fetch, env = process.env }) {
+export async function generateJson({ system, prompt, schema, maxOutputTokens = MAX_OUTPUT_TOKENS, fetchImpl = fetch, env = process.env }) {
   const key = env.OLLAMA_API_KEY;
   if (!key) throw new AiUnavailable('OLLAMA_API_KEY not set');
   const model = env.OLLAMA_MODEL || 'deepseek-v4.1-flash';
@@ -22,7 +22,7 @@ export async function generateJson({ system, prompt, schema, fetchImpl = fetch, 
         stream: false,
         // 생각(reasoning) 모델은 생각 토큰도 출력 한도를 쓴다 — 번역·추천엔 필요 없으니 꺼서 답(JSON)이 비거나 잘리지 않게
         think: false,
-        options: { temperature: 0.3, num_predict: MAX_OUTPUT_TOKENS },
+        options: { temperature: 0.3, num_predict: maxOutputTokens },
         messages: [
           {
             role: 'system',

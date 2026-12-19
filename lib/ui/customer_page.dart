@@ -136,12 +136,12 @@ class _SourceBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final ai = source == TextSource.ai;
-    return Chip(
-      avatar: Icon(ai ? Icons.auto_awesome : Icons.menu_book, size: 16),
-      label: Text(ai ? t.translatedByAi : t.translatedFallback),
-      visualDensity: VisualDensity.compact,
-    );
+    final (icon, label) = switch (source) {
+      TextSource.ai => (Icons.auto_awesome, t.translatedByAi),
+      TextSource.server => (Icons.storefront, t.translatedByStore),
+      _ => (Icons.menu_book, t.translatedFallback),
+    };
+    return Chip(avatar: Icon(icon, size: 16), label: Text(label), visualDensity: VisualDensity.compact);
   }
 }
 
@@ -155,11 +155,12 @@ class _MenuCard extends ConsumerWidget {
     final lang = ref.watch(langProvider);
     final qty = ref.watch(cartProvider.select((c) => c[item.id] ?? 0));
     final theme = Theme.of(context);
-    return Card(
+    final soldOut = item.isSoldOut;
+    final card = Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         key: Key('menu-${item.id}'),
-        onTap: () => ref.read(cartProvider.notifier).add(item.id),
+        onTap: soldOut ? null : () => ref.read(cartProvider.notifier).add(item.id),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -169,13 +170,24 @@ class _MenuCard extends ConsumerWidget {
                 children: [
                   Text(item.emoji, style: _emojiStyle),
                   const Spacer(),
+                  if (soldOut)
+                    Container(
+                      key: Key('sold-out-${item.id}'),
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(AppLocalizations.of(context).soldOut, style: theme.textTheme.labelMedium),
+                    ),
                   if (item.tags.contains('spicy')) const Text('🌶', style: _badgeStyle),
                   if (item.tags.contains('vegetarian')) const Text('🥬', style: _badgeStyle),
                 ],
               ),
               const SizedBox(height: 6),
               Text(text.name, style: theme.textTheme.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-              if (lang != 'ko')
+              // 번역이 없어 이미 한국어가 나온 경우에는 같은 이름을 두 번 쓰지 않는다
+              if (lang != 'ko' && text.name != item.name)
                 Text(
                   item.name,
                   maxLines: 1,
@@ -215,7 +227,7 @@ class _MenuCard extends ConsumerWidget {
                   _QtyButton(
                     icon: Icons.add_circle,
                     color: theme.colorScheme.primary,
-                    onPressed: () => ref.read(cartProvider.notifier).add(item.id),
+                    onPressed: soldOut ? null : () => ref.read(cartProvider.notifier).add(item.id),
                   ),
                 ],
               ),
@@ -224,13 +236,14 @@ class _MenuCard extends ConsumerWidget {
         ),
       ),
     );
+    return soldOut ? Opacity(opacity: 0.55, child: card) : card;
   }
 }
 
 class _QtyButton extends StatelessWidget {
   const _QtyButton({required this.icon, required this.onPressed, this.color});
   final IconData icon;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Color? color;
 
   @override
@@ -332,11 +345,14 @@ class _AskBoxState extends ConsumerState<_AskBox> {
                         leading: Text(item.emoji, style: const TextStyle(fontSize: 28)),
                         title: Text(widget.texts.of(item).name),
                         subtitle: p.reason.isEmpty ? null : Text(p.reason),
-                        trailing: IconButton.filledTonal(
-                          icon: const Icon(Icons.add_shopping_cart),
-                          tooltip: t.add,
-                          onPressed: () => ref.read(cartProvider.notifier).add(item.id),
-                        ),
+                        // 추천을 받은 뒤 품절됐을 수 있다 → 담기 대신 "품절"
+                        trailing: item.isSoldOut
+                            ? Text(t.soldOut, style: TextStyle(color: theme.colorScheme.error))
+                            : IconButton.filledTonal(
+                                icon: const Icon(Icons.add_shopping_cart),
+                                tooltip: t.add,
+                                onPressed: () => ref.read(cartProvider.notifier).add(item.id),
+                              ),
                       ),
                 ],
                 _ => const <Widget>[],
@@ -462,16 +478,22 @@ class _CartSheet extends ConsumerWidget {
     final theme = Theme.of(context);
 
     if (menu == null || texts == null) return const SizedBox(height: 120);
+    final hasSoldOut = cart.keys.any((id) => menu.byId(id)?.isSoldOut ?? false);
 
     Future<void> submit() async {
       // 시트를 닫아도 결과 안내는 떠야 하므로 화면의 messenger를 먼저 잡아 둔다
       final messenger = ScaffoldMessenger.of(context);
       final navigator = Navigator.of(context);
       final checkout = ref.read(checkoutProvider.notifier);
+      final expected = ref.read(cartTotalProvider).total; // 손님이 본 합계
       final order = await checkout.submit();
       if (order != null) {
         if (context.mounted) navigator.pop();
-        if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(t.orderPlaced(order.shortCode))));
+        // 누르기 직전에 사장님이 가격을 바꿨으면 서버(DB) 가격으로 들어간다 → 바뀐 금액을 알려 준다
+        final msg = order.total == expected
+            ? t.orderPlaced(order.shortCode)
+            : t.priceChanged(won(order.total, lang), order.shortCode);
+        if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(msg)));
       }
       // 실패는 스낵바 대신 시트 안(주문 버튼 위)에 표시한다 — 열린 시트가 스낵바를 가리기 때문
     }
@@ -497,10 +519,16 @@ class _CartSheet extends ConsumerWidget {
                 for (final e in cart.entries)
                   if (menu.byId(e.key) case final item?)
                     ListTile(
+                      key: Key('cart-line-${item.id}'),
                       contentPadding: EdgeInsets.zero,
                       leading: Text(item.emoji, style: const TextStyle(fontSize: 24)),
-                      title: Text(texts.of(item).name),
-                      subtitle: Text(won(item.price * e.value, lang)),
+                      title: Text(
+                        texts.of(item).name,
+                        style: item.isSoldOut ? const TextStyle(decoration: TextDecoration.lineThrough) : null,
+                      ),
+                      subtitle: item.isSoldOut
+                          ? Text(t.soldOut, style: TextStyle(color: theme.colorScheme.error))
+                          : Text(won(item.price * e.value, lang)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -511,7 +539,7 @@ class _CartSheet extends ConsumerWidget {
                           Text('${e.value}'),
                           IconButton(
                             icon: const Icon(Icons.add),
-                            onPressed: () => ref.read(cartProvider.notifier).add(item.id),
+                            onPressed: item.isSoldOut ? null : () => ref.read(cartProvider.notifier).add(item.id),
                           ),
                         ],
                       ),
@@ -542,10 +570,20 @@ class _CartSheet extends ConsumerWidget {
                 style: TextStyle(color: theme.colorScheme.error),
               ),
             ),
+          if (hasSoldOut)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                t.removeSoldOut,
+                key: const Key('remove-sold-out'),
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ),
           FilledButton(
             key: const Key('submit-order'),
-            // 주문 중에도 버튼은 눌린다 — 연타는 CheckoutNotifier와 idempotency 키가 막는다
-            onPressed: cart.isEmpty ? null : submit,
+            // 주문 중에도 버튼은 눌린다 — 연타는 CheckoutNotifier와 idempotency 키가 막는다.
+            // 장바구니에 품절 메뉴가 남아 있으면 먼저 빼게 한다 (보내 봐야 거절된다)
+            onPressed: cart.isEmpty || hasSoldOut ? null : submit,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
             child: Text(checkout.isLoading ? t.ordering : t.orderButton),
           ),

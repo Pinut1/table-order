@@ -171,4 +171,76 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get actionFailed => '처리하지 못했어요. 다시 눌러 주세요';
+
+  @override
+  String get soldOut => '품절';
+
+  @override
+  String get translatedByStore => '매장 번역';
+
+  @override
+  String get menuTab => '메뉴 관리';
+
+  @override
+  String get localMenuReadOnly => '메뉴 관리는 서버에 연결된 배포 버전에서 할 수 있어요';
+
+  @override
+  String get price => '가격';
+
+  @override
+  String get nameKo => '메뉴 이름 (한국어)';
+
+  @override
+  String get descriptionKo => '설명 (한국어)';
+
+  @override
+  String get save => '저장';
+
+  @override
+  String get edit => '수정';
+
+  @override
+  String get translationReviewed => '확인됨';
+
+  @override
+  String get translationDraft => '확인 전';
+
+  @override
+  String get translationStale => '다시 번역 필요';
+
+  @override
+  String get translationMissing => '번역 없음';
+
+  @override
+  String get aiDraft => 'AI 번역 초안';
+
+  @override
+  String get reviewAndSave => '확인하고 저장';
+
+  @override
+  String get translationHint =>
+      'AI 초안을 그대로 쓰지 말고 읽어 보고 고친 뒤 저장하세요. 저장한 번역이 손님 화면에 나가요.';
+
+  @override
+  String get resetMenu => '데모 메뉴 되돌리기';
+
+  @override
+  String get resetMenuConfirm => '메뉴·가격·품절·번역을 처음 상태로 되돌릴까요?';
+
+  @override
+  String get topToday => '오늘 많이 팔린 메뉴';
+
+  @override
+  String get staleNote => '한국어가 바뀐 메뉴는 번역을 다시 확인할 때까지 손님에게 한국어로 보여요';
+
+  @override
+  String get sourceChanged => '그사이 한국어 메뉴가 바뀌었어요. AI 초안을 다시 만들어 주세요';
+
+  @override
+  String get removeSoldOut => '품절된 메뉴를 빼야 주문할 수 있어요';
+
+  @override
+  String priceChanged(String total, String code) {
+    return '가격이 바뀌어 $total으로 주문됐어요 (#$code)';
+  }
 }

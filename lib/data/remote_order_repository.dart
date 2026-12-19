@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/order.dart';
 import 'order_repository.dart';
+import 'owner_auth.dart';
 
 /// 서버 주문 저장소.
 /// - 손님: 주문·상태 조회는 우리 Node API(/api/orders)로만. DB에 직접 쓰지 않는다 (가격 위조 방지).
@@ -162,7 +163,7 @@ class RemoteOrderRepository implements OrderRepository {
     final res = await _http
         .patch(
           _base.resolve('/api/orders').replace(queryParameters: {'id': orderId}),
-          headers: {...await _authHeader(), 'content-type': 'application/json'},
+          headers: {...await ownerAuthHeader(_sb), 'content-type': 'application/json'},
           body: jsonEncode({'from': current.status.name}),
         )
         .timeout(_timeout);
@@ -173,23 +174,9 @@ class RemoteOrderRepository implements OrderRepository {
 
   @override
   Future<void> clear() async {
-    final res = await _http.delete(_base.resolve('/api/orders'), headers: await _authHeader()).timeout(_timeout);
+    final res = await _http.delete(_base.resolve('/api/orders'), headers: await ownerAuthHeader(_sb)).timeout(_timeout);
     if (res.statusCode == 401) throw const OwnerSessionExpired();
     if (res.statusCode != 204) throw Exception('clear ${res.statusCode}');
-  }
-
-  /// 노트북이 잠들었다 깨면 토큰이 만료돼 있을 수 있다 → 보내기 전에 갱신
-  Future<Map<String, String>> _authHeader() async {
-    var session = _sb.auth.currentSession;
-    if (session != null && session.isExpired) {
-      try {
-        session = (await _sb.auth.refreshSession()).session;
-      } catch (_) {
-        throw const OwnerSessionExpired();
-      }
-    }
-    final token = session?.accessToken;
-    return token == null ? const {} : {'authorization': 'Bearer $token'};
   }
 
   @override

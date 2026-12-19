@@ -174,4 +174,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionFailed => 'That didn\'t go through. Please try again';
+
+  @override
+  String get soldOut => 'Sold out';
+
+  @override
+  String get translatedByStore => 'Store translation';
+
+  @override
+  String get menuTab => 'Menu';
+
+  @override
+  String get localMenuReadOnly =>
+      'Menu editing is available in the deployed version connected to the server';
+
+  @override
+  String get price => 'Price';
+
+  @override
+  String get nameKo => 'Name (Korean)';
+
+  @override
+  String get descriptionKo => 'Description (Korean)';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get translationReviewed => 'Reviewed';
+
+  @override
+  String get translationDraft => 'Not reviewed';
+
+  @override
+  String get translationStale => 'Needs re-translation';
+
+  @override
+  String get translationMissing => 'Missing';
+
+  @override
+  String get aiDraft => 'AI draft';
+
+  @override
+  String get reviewAndSave => 'Review & save';
+
+  @override
+  String get translationHint =>
+      'Don\'t use the AI draft as is — read it, fix it, then save. Saved translations are shown to customers.';
+
+  @override
+  String get resetMenu => 'Reset demo menu';
+
+  @override
+  String get resetMenuConfirm =>
+      'Reset menu, prices, sold-out and translations to the start?';
+
+  @override
+  String get topToday => 'Today\'s best sellers';
+
+  @override
+  String get staleNote =>
+      'Items whose Korean changed show in Korean to customers until the translation is reviewed again';
+
+  @override
+  String get sourceChanged =>
+      'The Korean menu text changed meanwhile. Please make a new AI draft';
+
+  @override
+  String get removeSoldOut => 'Remove sold-out items to order';
+
+  @override
+  String priceChanged(String total, String code) {
+    return 'Prices changed — ordered for $total (#$code)';
+  }
 }
