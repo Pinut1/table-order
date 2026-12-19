@@ -231,4 +231,15 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get staleNote => 'Món đã đổi tiếng Hàn sẽ hiện bằng tiếng Hàn cho khách cho đến khi bản dịch được duyệt lại';
+
+  @override
+  String get sourceChanged => 'Tên món tiếng Hàn vừa thay đổi. Hãy tạo lại bản nháp AI';
+
+  @override
+  String get removeSoldOut => 'Hãy bỏ món đã hết để đặt';
+
+  @override
+  String priceChanged(String total, String code) {
+    return 'Giá đã thay đổi — đã đặt với $total (#$code)';
+  }
 }

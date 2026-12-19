@@ -70,5 +70,8 @@
   "resetMenu": "Reset demo menu",
   "resetMenuConfirm": "Reset menu, prices, sold-out and translations to the start?",
   "topToday": "Today's best sellers",
-  "staleNote": "Items whose Korean changed show in Korean to customers until the translation is reviewed again"
+  "staleNote": "Items whose Korean changed show in Korean to customers until the translation is reviewed again",
+  "sourceChanged": "The Korean menu text changed meanwhile. Please make a new AI draft",
+  "removeSoldOut": "Remove sold-out items to order",
+  "priceChanged": "Prices changed — ordered for {total} (#{code})"
 }

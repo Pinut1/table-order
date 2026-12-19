@@ -518,6 +518,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'한국어가 바뀐 메뉴는 번역을 다시 확인할 때까지 손님에게 한국어로 보여요'**
   String get staleNote;
+
+  /// No description provided for @sourceChanged.
+  ///
+  /// In ko, this message translates to:
+  /// **'그사이 한국어 메뉴가 바뀌었어요. AI 초안을 다시 만들어 주세요'**
+  String get sourceChanged;
+
+  /// No description provided for @removeSoldOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'품절된 메뉴를 빼야 주문할 수 있어요'**
+  String get removeSoldOut;
+
+  /// No description provided for @priceChanged.
+  ///
+  /// In ko, this message translates to:
+  /// **'가격이 바뀌어 {total}으로 주문됐어요 (#{code})'**
+  String priceChanged(String total, String code);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

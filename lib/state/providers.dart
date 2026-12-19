@@ -154,6 +154,7 @@ class CheckoutNotifier extends Notifier<AsyncValue<Order?>> {
         _changedWhileSending = true;
       } else {
         _key = _uuid.v4();
+        if (state.hasError) state = const AsyncData(null); // 장바구니를 고쳤으면 이전 실패 안내는 지운다
       }
     });
     return const AsyncData(null);

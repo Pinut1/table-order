@@ -9,14 +9,14 @@ export const sourceHash = (nameKo, descriptionKo) =>
 
 /// { store, categories, items, translations: { en: { [id]: { name, description, status } }, vi } }
 /// status: reviewed(사장님 확인) | draft(시드·AI, 확인 전) | stale(한국어가 바뀐 뒤라 맞지 않음)
-export async function loadMenu(deps) {
+export async function loadMenu(deps, store = STORE_ID) {
   const [stores, menus, trans] = await Promise.all([
-    select(`stores?id=eq.${STORE_ID}&select=id,name,menu_version`, deps),
-    select(`menus?store_id=eq.${STORE_ID}&select=id,category,name_ko,description_ko,price,tags,emoji,is_sold_out,sort&order=sort.asc,id.asc`, deps),
-    select(`menu_translations?select=menu_id,lang,name,description,source,source_hash,reviewed_at,menus!inner(store_id)&menus.store_id=eq.${STORE_ID}`, deps),
+    select(`stores?id=eq.${encodeURIComponent(store)}&select=id,name,menu_version`, deps),
+    select(`menus?store_id=eq.${encodeURIComponent(store)}&select=id,category,name_ko,description_ko,price,tags,emoji,is_sold_out,sort&order=sort.asc,id.asc`, deps),
+    select(`menu_translations?select=menu_id,lang,name,description,source,source_hash,reviewed_at,menus!inner(store_id)&menus.store_id=eq.${encodeURIComponent(store)}`, deps),
   ]);
-  const store = stores?.[0];
-  if (!store) throw new Error('store not found');
+  const row = stores?.[0];
+  if (!row) throw new Error('store not found');
   const hashes = Object.fromEntries(menus.map((m) => [m.id, sourceHash(m.name_ko, m.description_ko)]));
   const translations = { en: {}, vi: {} };
   for (const t of trans ?? []) {
@@ -25,12 +25,19 @@ export async function loadMenu(deps) {
     translations[t.lang][t.menu_id] = { name: t.name, description: t.description, status };
   }
   return {
-    store: { id: store.id, name: store.name, version: store.menu_version, table: seedMenu.store.table },
+    store: { id: row.id, name: row.name, version: row.menu_version, table: seedMenu.store.table },
     categories: seedMenu.categories,
     items: menus.map((m) => ({
       id: m.id, category: m.category, name: m.name_ko, description: m.description_ko, price: m.price,
-      tags: m.tags, emoji: m.emoji, isSoldOut: m.is_sold_out,
+      tags: m.tags, emoji: m.emoji, isSoldOut: m.is_sold_out, sourceHash: hashes[m.id],
     })),
     translations,
   };
+}
+
+/// 추천용: 지금 팔 수 있는 메뉴만, 번역 없이 한 번의 조회로
+export async function loadAvailableItems(deps, store = STORE_ID) {
+  const rows = await select(`menus?store_id=eq.${encodeURIComponent(store)}&is_sold_out=is.false` +
+    '&select=id,category,name_ko,description_ko,price,tags&order=sort.asc,id.asc', deps);
+  return rows.map((m) => ({ id: m.id, category: m.category, name: m.name_ko, description: m.description_ko, price: m.price, tags: m.tags }));
 }

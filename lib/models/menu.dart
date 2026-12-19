@@ -8,6 +8,7 @@ class MenuItem {
     required this.tags,
     required this.emoji,
     this.isSoldOut = false,
+    this.sourceHash,
   });
 
   final String id;
@@ -19,6 +20,9 @@ class MenuItem {
   final String emoji;
   final bool isSoldOut;
 
+  /// 서버 메뉴: 지금 한국어 원문의 해시 (번역을 확인·저장할 때 "이 원문을 보고 했다"는 증거)
+  final String? sourceHash;
+
   factory MenuItem.fromJson(Map<String, dynamic> j) => MenuItem(
     id: j['id'] as String,
     category: j['category'] as String,
@@ -28,6 +32,7 @@ class MenuItem {
     tags: List<String>.from(j['tags'] as List),
     emoji: j['emoji'] as String,
     isSoldOut: j['isSoldOut'] as bool? ?? false,
+    sourceHash: j['sourceHash'] as String?,
   );
 }
 

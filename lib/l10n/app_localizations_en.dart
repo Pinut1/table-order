@@ -232,4 +232,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get staleNote =>
       'Items whose Korean changed show in Korean to customers until the translation is reviewed again';
+
+  @override
+  String get sourceChanged => 'The Korean menu text changed meanwhile. Please make a new AI draft';
+
+  @override
+  String get removeSoldOut => 'Remove sold-out items to order';
+
+  @override
+  String priceChanged(String total, String code) {
+    return 'Prices changed — ordered for $total (#$code)';
+  }
 }

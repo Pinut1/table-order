@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/app_localizations.dart';
+import '../data/menu_repository.dart';
 import '../models/menu.dart';
 import '../state/providers.dart';
 import 'format.dart';
@@ -232,15 +233,15 @@ class _MenuRowState extends ConsumerState<_MenuRow> {
     final item = widget.item;
     final repo = ref.read(menuRepositoryProvider);
     setState(() => _busy = true);
-    Map<String, LocalizedText>? draft;
+    TranslationDraft? draft;
     await runOwnerAction(context, ref, () async => draft = await repo.draftTranslation(item.id));
     if (mounted) setState(() => _busy = false);
     if (draft == null || !context.mounted) return;
     final fields = {
       for (final lang in ['en', 'vi'])
         lang: (
-          TextEditingController(text: draft![lang]?.name ?? ''),
-          TextEditingController(text: draft![lang]?.description ?? ''),
+          TextEditingController(text: draft!.byLang[lang]?.name ?? ''),
+          TextEditingController(text: draft!.byLang[lang]?.description ?? ''),
         ),
     };
     final ok = await showDialog<bool>(
@@ -285,12 +286,20 @@ class _MenuRowState extends ConsumerState<_MenuRow> {
         ],
       ),
     );
-    if (ok != true || !mounted) return;
-    await _run(
-      () => repo.saveTranslation(item.id, {
-        for (final e in fields.entries)
-          if (e.value.$1.text.trim().isNotEmpty) e.key: LocalizedText(e.value.$1.text.trim(), e.value.$2.text.trim()),
-      }),
-    );
+    if (ok != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final changedMsg = t.sourceChanged;
+    await _run(() async {
+      try {
+        await repo.saveTranslation(item.id, {
+          for (final e in fields.entries)
+            if (e.value.$1.text.trim().isNotEmpty) e.key: LocalizedText(e.value.$1.text.trim(), e.value.$2.text.trim()),
+        }, sourceHash: draft!.sourceHash);
+      } on MenuRequestFailed catch (e) {
+        // 확인하는 사이 다른 화면에서 한국어가 바뀜 → 옛 원문의 번역을 저장하지 않는다
+        if (e.error != 'source_changed') rethrow;
+        messenger.showSnackBar(SnackBar(content: Text(changedMsg)));
+      }
+    });
   }
 }

@@ -70,5 +70,8 @@
   "resetMenu": "Khôi phục thực đơn demo",
   "resetMenuConfirm": "Khôi phục thực đơn, giá, hết món và bản dịch về ban đầu?",
   "topToday": "Món bán chạy hôm nay",
-  "staleNote": "Món đã đổi tiếng Hàn sẽ hiện bằng tiếng Hàn cho khách cho đến khi bản dịch được duyệt lại"
+  "staleNote": "Món đã đổi tiếng Hàn sẽ hiện bằng tiếng Hàn cho khách cho đến khi bản dịch được duyệt lại",
+  "sourceChanged": "Tên món tiếng Hàn vừa thay đổi. Hãy tạo lại bản nháp AI",
+  "removeSoldOut": "Hãy bỏ món đã hết để đặt",
+  "priceChanged": "Giá đã thay đổi — đã đặt với {total} (#{code})"
 }

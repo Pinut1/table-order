@@ -230,4 +230,15 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get staleNote => '한국어가 바뀐 메뉴는 번역을 다시 확인할 때까지 손님에게 한국어로 보여요';
+
+  @override
+  String get sourceChanged => '그사이 한국어 메뉴가 바뀌었어요. AI 초안을 다시 만들어 주세요';
+
+  @override
+  String get removeSoldOut => '품절된 메뉴를 빼야 주문할 수 있어요';
+
+  @override
+  String priceChanged(String total, String code) {
+    return '가격이 바뀌어 $total으로 주문됐어요 (#$code)';
+  }
 }

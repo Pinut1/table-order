@@ -8,11 +8,13 @@ import { remove, select, DbUnavailable, STORE_ID } from './_lib/supabase.js';
 import { resetDemoMenu } from './_lib/demo-menu.js';
 
 export default async function handler(req, res, deps = {}) {
+  if (req.method && req.method !== 'GET') return res.status(405).json({ error: 'method_not_allowed' });
   const env = deps.env ?? process.env;
   const secret = env.CRON_SECRET;
-  const given = req.headers?.authorization ?? '';
-  const expected = `Bearer ${secret}`;
-  const ok = secret && given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+  // 길이는 글자 수가 아니라 바이트로 비교해야 한다 (한글 등 여러 바이트 글자가 섞이면 timingSafeEqual이 예외)
+  const given = Buffer.from(String(req.headers?.authorization ?? ''));
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const ok = Boolean(secret) && given.length === expected.length && timingSafeEqual(given, expected);
   if (!ok) return res.status(401).json({ error: 'unauthorized' });
   try {
     const before = new Date(Date.now() - 24 * 3600 * 1000).toISOString();

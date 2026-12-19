@@ -554,7 +554,44 @@ void main() {
     expect(menuRepo.saved.single.$1, 'bibimbap');
     expect(menuRepo.saved.single.$2['en']!.name, 'Bibimbap (fixed)');
     expect(menuRepo.saved.single.$2['vi']!.name, 'Nháp');
+    expect(menuRepo.savedHashes.single, 'hash-of-korean'); // 초안을 만든 원문의 해시를 같이 보낸다
   });
+
+  testWidgets('장바구니에 품절 메뉴가 남아 있으면 주문 버튼이 꺼지고 빼라는 안내가 보인다', (tester) async {
+    await pumpApp(tester, menuRepo: FakeMenuRepo(soldOut: {'bibimbap'}));
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    container.read(cartProvider.notifier).add('bibimbap'); // 담은 뒤 품절됐다고 가정
+    container.read(cartProvider.notifier).add('cola');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-cart')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('remove-sold-out')), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.byKey(const Key('submit-order'))).onPressed, isNull);
+  });
+
+  testWidgets('서버가 바뀐 가격으로 주문을 받으면 바뀐 금액을 알려 준다', (tester) async {
+    await pumpApp(tester, repoBuilder: (prefs) => RepricedRepo(prefs));
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    container.read(cartProvider.notifier).add('cola'); // 화면 가격 2,500원
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('open-cart')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('submit-order')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('가격이 바뀌어 3,000원으로 주문됐어요'), findsOneWidget);
+  });
+}
+
+/// 서버가 DB의 새 가격(3,000원)으로 주문을 만든 것처럼
+class RepricedRepo extends LocalOrderRepository {
+  RepricedRepo(super.prefs) : super(latency: Duration.zero);
+  @override
+  Future<Order> submit({required String idempotencyKey, required int table, required List<OrderLine> lines}) =>
+      super.submit(
+        idempotencyKey: idempotencyKey,
+        table: table,
+        lines: [for (final l in lines) OrderLine(itemId: l.itemId, nameKo: l.nameKo, unitPrice: 3000, qty: l.qty)],
+      );
 }
 
 /// 서버 메뉴처럼 동작하는 가짜 (번역 상태 포함)
@@ -604,12 +641,17 @@ class FakeMenuRepo implements MenuRepository {
   Future<void> update(String id, {int? price, bool? isSoldOut, String? nameKo, String? descriptionKo}) async =>
       updates.add((id, isSoldOut));
   @override
-  Future<Map<String, LocalizedText>> draftTranslation(String id) async => {
-    'en': const LocalizedText('Draft name', 'draft desc'),
-    'vi': const LocalizedText('Nháp', 'mô tả'),
-  };
+  Future<TranslationDraft> draftTranslation(String id) async => const TranslationDraft({
+    'en': LocalizedText('Draft name', 'draft desc'),
+    'vi': LocalizedText('Nháp', 'mô tả'),
+  }, 'hash-of-korean');
+  final savedHashes = <String>[];
   @override
-  Future<void> saveTranslation(String id, Map<String, LocalizedText> byLang) async => saved.add((id, byLang));
+  Future<void> saveTranslation(String id, Map<String, LocalizedText> byLang, {required String sourceHash}) async {
+    saved.add((id, byLang));
+    savedHashes.add(sourceHash);
+  }
+
   @override
   Future<void> resetDemo() async {}
 }
