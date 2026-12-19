@@ -63,7 +63,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get total => 'Total';
 
   @override
-  String get askHint => 'What would you like? e.g. something filling, not spicy';
+  String get askHint =>
+      'What would you like? e.g. something filling, not spicy';
 
   @override
   String get askButton => 'Suggest';
@@ -75,7 +76,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keywordPick => 'Keyword picks (AI offline)';
 
   @override
-  String get noPick => 'Couldn\'t find a match. Could you try asking differently?';
+  String get noPick =>
+      'Couldn\'t find a match. Could you try asking differently?';
 
   @override
   String get rateLimited => 'Please try again in a moment';
@@ -140,7 +142,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownerLoginTitle => 'The owner screen needs a login';
 
   @override
-  String get ownerLoginBody => 'Try it with the demo owner account. It can only see this demo store\'s orders.';
+  String get ownerLoginBody =>
+      'Try it with the demo owner account. It can only see this demo store\'s orders.';
 
   @override
   String get ownerLoginButton => 'Log in as demo owner';
@@ -152,7 +155,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tableQr => 'Table QR';
 
   @override
-  String get tableQrHint => 'Scan with a phone to open that table\'s customer screen. Orders show up here right away.';
+  String get tableQrHint =>
+      'Scan with a phone to open that table\'s customer screen. Orders show up here right away.';
 
   @override
   String soldOutItems(String names) {
@@ -181,7 +185,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuTab => 'Menu';
 
   @override
-  String get localMenuReadOnly => 'Menu editing is available in the deployed version connected to the server';
+  String get localMenuReadOnly =>
+      'Menu editing is available in the deployed version connected to the server';
 
   @override
   String get price => 'Price';
@@ -224,7 +229,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetMenu => 'Reset demo menu';
 
   @override
-  String get resetMenuConfirm => 'Reset menu, prices, sold-out and translations to the start?';
+  String get resetMenuConfirm =>
+      'Reset menu, prices, sold-out and translations to the start?';
 
   @override
   String get topToday => 'Today\'s best sellers';
@@ -234,7 +240,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Items whose Korean changed show in Korean to customers until the translation is reviewed again';
 
   @override
-  String get sourceChanged => 'The Korean menu text changed meanwhile. Please make a new AI draft';
+  String get sourceChanged =>
+      'The Korean menu text changed meanwhile. Please make a new AI draft';
 
   @override
   String get removeSoldOut => 'Remove sold-out items to order';

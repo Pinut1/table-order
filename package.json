@@ -9,7 +9,7 @@
     "test": "node --test api_test/*.test.mjs",
     "db:migrate": "node tool/migrate.mjs",
     "db:seed": "node tool/seed.mjs",
-    "db:verify": "node tool/verify-db.mjs && node tool/verify-realtime.mjs"
+    "db:verify": "node tool/verify-db.mjs && node tool/verify-realtime.mjs && node tool/verify-menu.mjs"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.120.1",

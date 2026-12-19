@@ -140,7 +140,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ownerLoginTitle => 'Màn hình chủ quán cần đăng nhập';
 
   @override
-  String get ownerLoginBody => 'Hãy thử bằng tài khoản chủ quán demo. Tài khoản này chỉ xem được đơn của quán demo.';
+  String get ownerLoginBody =>
+      'Hãy thử bằng tài khoản chủ quán demo. Tài khoản này chỉ xem được đơn của quán demo.';
 
   @override
   String get ownerLoginButton => 'Đăng nhập chủ quán demo';
@@ -152,7 +153,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tableQr => 'Mã QR bàn';
 
   @override
-  String get tableQrHint => 'Quét bằng điện thoại để mở màn hình khách của bàn đó. Đơn sẽ hiện ngay ở đây.';
+  String get tableQrHint =>
+      'Quét bằng điện thoại để mở màn hình khách của bàn đó. Đơn sẽ hiện ngay ở đây.';
 
   @override
   String soldOutItems(String names) {
@@ -166,7 +168,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reconnecting => 'Mất kết nối đơn trực tiếp. Đang kết nối lại…';
 
   @override
-  String get sessionExpired => 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại';
+  String get sessionExpired =>
+      'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại';
 
   @override
   String get actionFailed => 'Chưa thực hiện được. Vui lòng thử lại';
@@ -181,7 +184,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get menuTab => 'Thực đơn';
 
   @override
-  String get localMenuReadOnly => 'Chỉnh sửa thực đơn chỉ có ở bản triển khai kết nối máy chủ';
+  String get localMenuReadOnly =>
+      'Chỉnh sửa thực đơn chỉ có ở bản triển khai kết nối máy chủ';
 
   @override
   String get price => 'Giá';
@@ -224,16 +228,19 @@ class AppLocalizationsVi extends AppLocalizations {
   String get resetMenu => 'Khôi phục thực đơn demo';
 
   @override
-  String get resetMenuConfirm => 'Khôi phục thực đơn, giá, hết món và bản dịch về ban đầu?';
+  String get resetMenuConfirm =>
+      'Khôi phục thực đơn, giá, hết món và bản dịch về ban đầu?';
 
   @override
   String get topToday => 'Món bán chạy hôm nay';
 
   @override
-  String get staleNote => 'Món đã đổi tiếng Hàn sẽ hiện bằng tiếng Hàn cho khách cho đến khi bản dịch được duyệt lại';
+  String get staleNote =>
+      'Món đã đổi tiếng Hàn sẽ hiện bằng tiếng Hàn cho khách cho đến khi bản dịch được duyệt lại';
 
   @override
-  String get sourceChanged => 'Tên món tiếng Hàn vừa thay đổi. Hãy tạo lại bản nháp AI';
+  String get sourceChanged =>
+      'Tên món tiếng Hàn vừa thay đổi. Hãy tạo lại bản nháp AI';
 
   @override
   String get removeSoldOut => 'Hãy bỏ món đã hết để đặt';

@@ -30,7 +30,8 @@ async function call(path, { method = 'GET', body, headers = {}, env = process.en
   }
   if (res.status === 204) return null;
   try {
-    return await res.json();
+    const body = await res.text(); // return=minimal이면 201이어도 본문이 비어 있다
+    return body ? JSON.parse(body) : null;
   } catch {
     throw new DbUnavailable(`supabase ${method} ${path.split('?')[0]} → invalid JSON`);
   }
