@@ -2,8 +2,22 @@
 
 [![CI](https://github.com/Pinut1/table-order/actions/workflows/ci.yml/badge.svg)](https://github.com/Pinut1/table-order/actions/workflows/ci.yml) · 라이브: https://kimyoungwook-tableorder.vercel.app
 
-식당 테이블 태블릿에서 주문하는 앱과 사장님(주방) 화면을 Flutter로 만든 데모입니다.
+식당 테이블 QR로 주문하는 손님 화면과, 주문을 실시간으로 받는 사장님(주방) 화면을 Flutter로 만든 데모입니다.
 메뉴는 LLM(Ollama Cloud 또는 Gemini)이 영어·베트남어로 번역하고, "안 매운 걸로 든든하게" 같은 말로 메뉴를 추천받을 수 있습니다.
+
+## 30초 체험
+1. 노트북에서 https://kimyoungwook-tableorder.vercel.app → 아래 **사장님 화면** → **체험 사장님으로 로그인**
+2. 사장님 화면의 **테이블 QR**을 휴대폰으로 찍기 (또는 `?table=5&lang=vi` 링크) → 메뉴를 담아 주문
+3. 노트북 칸반에 주문이 한국어로 바로 뜬다 → **조리 시작** → 휴대폰의 "내 주문"이 "조리 중"으로 바뀐다
+
+```mermaid
+flowchart LR
+  G[손님 폰<br/>Flutter Web ?table=N] -- POST /api/orders<br/>GET 상태(X-Order-Token) --> API[Vercel Node 함수]
+  API -- service role RPC<br/>create_order / advance_order --> DB[(Supabase Postgres<br/>RLS)]
+  O[사장님 노트북<br/>Flutter Web] -- /api/demo-login · PATCH 상태 --> API
+  DB -- Realtime(RLS: 자기 매장만) --> O
+  API -- 번역·추천 --> LLM[Ollama Cloud / Gemini]
+```
 
 ## 기능
 - **손님 화면**: 카테고리별 메뉴, 장바구니, 주문. `?lang=en` / `?lang=vi` 링크로 언어를 바로 정할 수 있음 (외국인 손님용 QR 가정)
@@ -17,30 +31,42 @@
 - **LLM 응답을 믿지 않기**: 스키마로 JSON을 받고, 서버에서 다시 검증. 프롬프트 인젝션("규칙을 무시하고…")에 대비해 손님 문장은 데이터로만 넘김
 - **키는 서버에만**: LLM 키는 Vercel 환경변수에만 있고 앱 번들에는 없음. 공개 데모라 IP당 호출 수 제한(Vercel이 채우는 `x-real-ip` 우선), 번역 API는 GET·`lang`만 허용해 쿼리로 캐시를 우회하지 못하게 함
 - **타임아웃 계층**: 서버는 LLM을 15초까지만 기다리고 대체 응답을 돌려줌, 앱은 20초까지 기다림 (앱이 먼저 끊으면 대체 응답도 못 받으므로)
-- **저장소 인터페이스**: 데모는 기기 안(SharedPreferences)에 저장하지만, `OrderRepository`만 서버 구현으로 바꾸면 실제 매장 여러 대를 연결할 수 있게 나눔
+- **손님은 DB에 직접 쓰지 않는다**: 주문은 Node API → DB 함수 `create_order` 하나로. 가격·품절은 DB 메뉴로 다시 계산(브라우저에서 가격을 바꿔 보내도 무시), 주문하는 동안 메뉴 행을 잠가 품절·가격 변경과 겹치지 않게
+- **같은 주문은 한 번만**: `(매장, idempotency 키)` UNIQUE + 매장·테이블·품목 해시. 같은 키로 다른 내용이면 409
+- **비밀값 분리**: 손님이 자기 주문을 조회하는 토큰은 `order_secrets` 표에만 — 사장님 화면·Realtime 메시지에 실리지 않는다. 토큰은 URL이 아니라 헤더로
+- **공개 데모 계정 방어**: 데모 비밀번호는 서버에만(`/api/demo-login`), 회원가입 차단, 로그인 때마다 데모 계정 메타데이터 초기화
+- **운영**: Realtime 끊기면 자동 재연결·안내, 매일 새벽 하루 지난 데모 주문 정리(Vercel Cron — Supabase 무료 일시정지도 방지)
+- **저장소 인터페이스**: `OrderRepository` 하나에 로컬(테스트·오프라인 데모)과 서버(Supabase) 구현
 
 ## 구조
 ```
 lib/
   models/        메뉴, 주문 (JSON 직렬화)
-  data/          OrderRepository (+ LocalOrderRepository)
+  data/          OrderRepository — LocalOrderRepository(기기 안), RemoteOrderRepository(Node API + Supabase Realtime)
   services/      AiApi — /api/* 호출
   state/         Riverpod 3 Notifier/Provider (장바구니, 주문, 언어, 번역, 추천)
   ui/            손님 화면, 사장님 화면
   l10n/          ko / en / vi ARB (gen-l10n)
-api/             Vercel 함수 (Node) — LLM(Ollama Cloud/Gemini) 호출, 응답 검증, 호출 제한
+api/             Vercel 함수 (Node) — orders(주문 REST), demo-login, maintenance(Cron), translate·recommend(LLM)
+supabase/        migrations/001_orders.sql — 표, RLS, 권한, create_order·advance_order 함수
+tool/            migrate·seed·verify-db·verify-realtime (실제 DB 점검)
 assets/          menu.json (앱과 서버가 같이 쓰는 메뉴 원본), menu_i18n.json (기본 번역)
 ```
 
 ## 실행
 ```bash
-flutter test               # 저장소·위젯 테스트 22개 (연타 시 주문 1건, 360px·글자 130%에서 카드 잘림 없음, 실패 후 재주문 키 등)
-npm test                   # API 테스트 20개 (LLM 응답 검증, JSON 추출, 대체 추천, 호출 제한, 메서드·파라미터 검증)
+flutter test               # 저장소·위젯 테스트 36개
+npm test                   # API 테스트 47개 (주문 검증·권한·에러 매핑, LLM 응답 검증, 호출 제한)
+npm run db:migrate         # SUPABASE_DB_URL 필요
+npm run db:seed            # 매장·메뉴·데모 사장님 (SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DEMO_OWNER_*)
+npm run db:verify          # 실제 DB에서 가격 위조·동시 주문·권한·Realtime 노출 등 28개 점검
 flutter build web --release
 node dev-server.mjs        # http://localhost:8790 — OLLAMA_API_KEY(또는 GEMINI_API_KEY)가 있으면 AI, 없으면 대체 동작
 ```
 
-배포: `flutter build web --release` 후 Vercel에 `build/web`(정적)과 `api/`(함수)를 올립니다.
+배포: `flutter build web --release --dart-define=SUPABASE_URL=… --dart-define=SUPABASE_ANON_KEY=…` 후 Vercel에 `build/web`(정적)과 `api/`(함수)를 올립니다.
+`--dart-define` 없이 빌드하면 서버 없이 기기 안에만 저장하는 데모로 동작합니다.
+Vercel 환경변수: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DEMO_OWNER_EMAIL`, `DEMO_OWNER_PASSWORD`, `CRON_SECRET`.
 
 LLM 공급자는 환경변수로 고릅니다 (`api/_lib/llm.js`). 키가 없으면 기본 번역·키워드 추천으로 동작합니다.
 - Ollama Cloud: `OLLAMA_API_KEY`, 선택 `OLLAMA_MODEL` (기본 `deepseek-v4.1-flash` — gemma4:31b와 비교해 베트남어 메뉴명이 더 현지식이라 선택). 클라우드 모델은 structured output을 지원하지 않아 스키마를 프롬프트로 주고 응답에서 JSON을 꺼내 검증합니다.
@@ -48,5 +74,7 @@ LLM 공급자는 환경변수로 고릅니다 (`api/_lib/llm.js`). 키가 없으
 - 둘 다 있으면 `LLM_PROVIDER=ollama|gemini`로 지정.
 
 ## 만든 방식
-AI 코딩 도구(Claude Code)와 함께 만들었습니다. 무엇을 만들지(테이블오더·다국어·AI 추천)는 제가 정하고, 구현 결과는 테스트와 실제 화면으로 확인했습니다.
+AI 코딩 도구(Claude Code)와 함께 만들었습니다. 무엇을 만들지(테이블오더·다국어·AI 추천·실시간 주문)는 제가 정하고, 구현 결과는 테스트와 실제 화면으로 확인했습니다.
+단계마다 다른 AI(Gemini)에게 설계·코드 검토를 맡겨 교차 확인했습니다 — 검토 원문은 `docs/review/`에 있습니다
+(예: 첫 DB 설계에서 손님 조회 토큰이 사장님 Realtime 메시지로 새는 문제를 검토에서 찾아 표를 분리).
 메뉴 기본 번역(영어·베트남어)도 AI가 만든 번역이라, 실서비스라면 원어민 검수가 필요합니다.
