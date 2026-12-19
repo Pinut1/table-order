@@ -12,7 +12,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname.startsWith('/api/')) {
-    const name = url.pathname.slice(5).replace(/[^a-z]/g, '');
+    const name = url.pathname.slice(5).replace(/[^a-z-]/g, '');
     let mod;
     try { mod = await import(`./api/${name}.js`); } catch { res.writeHead(404).end(); return; }
     let body = '';

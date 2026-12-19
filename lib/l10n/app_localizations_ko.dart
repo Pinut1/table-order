@@ -140,7 +140,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ownerLoginTitle => '사장님 화면은 로그인이 필요해요';
 
   @override
-  String get ownerLoginBody => '데모용 사장님 계정으로 바로 들어가 볼 수 있어요. 이 계정은 이 데모 매장의 주문만 볼 수 있어요.';
+  String get ownerLoginBody =>
+      '데모용 사장님 계정으로 바로 들어가 볼 수 있어요. 이 계정은 이 데모 매장의 주문만 볼 수 있어요.';
 
   @override
   String get ownerLoginButton => '체험 사장님으로 로그인';
