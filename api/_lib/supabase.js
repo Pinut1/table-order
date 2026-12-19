@@ -40,6 +40,14 @@ export const rpc = (fn, args, deps) => call(`/rest/v1/rpc/${fn}`, { method: 'POS
 
 export const select = (pathWithQuery, deps) => call(`/rest/v1/${pathWithQuery}`, deps);
 
+/// 조건에 맞는 행을 고치고 고친 행들을 돌려준다 (없으면 [])
+export const patch = (pathWithQuery, body, deps) =>
+  call(`/rest/v1/${pathWithQuery}`, { method: 'PATCH', body, headers: { prefer: 'return=representation' }, ...deps });
+
+/// 기본 키가 같으면 덮어쓰고, 없으면 넣는다
+export const upsert = (table, rows, deps) =>
+  call(`/rest/v1/${table}`, { method: 'POST', body: rows, headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, ...deps });
+
 export const remove = (pathWithQuery, deps) =>
   call(`/rest/v1/${pathWithQuery}`, { method: 'DELETE', headers: { prefer: 'return=minimal' }, ...deps });
 
