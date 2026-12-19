@@ -88,5 +88,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "reconnecting": "주문 알림 연결이 끊겼어요. 다시 연결하는 중이에요",
+  "sessionExpired": "로그인이 만료됐어요. 다시 로그인해 주세요",
+  "actionFailed": "처리하지 못했어요. 다시 눌러 주세요"
 }

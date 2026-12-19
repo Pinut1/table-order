@@ -12,6 +12,9 @@ export default async function handler(req, res, { env = process.env, fetchImpl =
   const password = env.DEMO_OWNER_PASSWORD;
   if (!url || !apikey || !email || !password) return res.status(503).json({ error: 'demo_unavailable' });
   try {
+    // 공개 데모 계정이라 누구나 로그인해 자기 user_metadata를 마음대로 바꿀 수 있다.
+    // 큰 값을 넣으면 그 뒤 발급되는 모든 토큰이 커져 사이트가 망가지므로, 로그인 때마다 비운다.
+    if (env.SUPABASE_SERVICE_ROLE_KEY) await resetDemoMetadata(url, env, fetchImpl, email);
     const r = await fetchImpl(`${url}/auth/v1/token?grant_type=password`, {
       method: 'POST',
       headers: { apikey, 'content-type': 'application/json' },
@@ -29,4 +32,18 @@ export default async function handler(req, res, { env = process.env, fetchImpl =
     console.error('[demo-login]', e.message);
     return res.status(503).json({ error: 'demo_unavailable' });
   }
+}
+
+async function resetDemoMetadata(url, env, fetchImpl, email) {
+  const headers = { apikey: env.SUPABASE_SERVICE_ROLE_KEY, authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+    'content-type': 'application/json' };
+  const list = await fetchImpl(`${url}/auth/v1/admin/users?per_page=50`, { headers, signal: AbortSignal.timeout(10_000) });
+  if (!list.ok) return;
+  const user = (await list.json()).users?.find((u) => u.email === email);
+  if (!user) return;
+  const meta = user.user_metadata ?? {};
+  if (Object.keys(meta).length === 0 || (Object.keys(meta).length === 1 && meta.email_verified !== undefined)) return;
+  await fetchImpl(`${url}/auth/v1/admin/users/${user.id}`, {
+    method: 'PUT', headers, body: JSON.stringify({ user_metadata: {} }), signal: AbortSignal.timeout(10_000),
+  });
 }

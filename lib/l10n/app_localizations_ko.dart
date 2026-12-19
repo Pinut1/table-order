@@ -140,8 +140,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get ownerLoginTitle => '사장님 화면은 로그인이 필요해요';
 
   @override
-  String get ownerLoginBody =>
-      '데모용 사장님 계정으로 바로 들어가 볼 수 있어요. 이 계정은 이 데모 매장의 주문만 볼 수 있어요.';
+  String get ownerLoginBody => '데모용 사장님 계정으로 바로 들어가 볼 수 있어요. 이 계정은 이 데모 매장의 주문만 볼 수 있어요.';
 
   @override
   String get ownerLoginButton => '체험 사장님으로 로그인';
@@ -162,4 +161,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get loginFailed => '로그인하지 못했어요';
+
+  @override
+  String get reconnecting => '주문 알림 연결이 끊겼어요. 다시 연결하는 중이에요';
+
+  @override
+  String get sessionExpired => '로그인이 만료됐어요. 다시 로그인해 주세요';
+
+  @override
+  String get actionFailed => '처리하지 못했어요. 다시 눌러 주세요';
 }

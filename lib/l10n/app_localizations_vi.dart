@@ -140,8 +140,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ownerLoginTitle => 'Màn hình chủ quán cần đăng nhập';
 
   @override
-  String get ownerLoginBody =>
-      'Hãy thử bằng tài khoản chủ quán demo. Tài khoản này chỉ xem được đơn của quán demo.';
+  String get ownerLoginBody => 'Hãy thử bằng tài khoản chủ quán demo. Tài khoản này chỉ xem được đơn của quán demo.';
 
   @override
   String get ownerLoginButton => 'Đăng nhập chủ quán demo';
@@ -153,8 +152,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tableQr => 'Mã QR bàn';
 
   @override
-  String get tableQrHint =>
-      'Quét bằng điện thoại để mở màn hình khách của bàn đó. Đơn sẽ hiện ngay ở đây.';
+  String get tableQrHint => 'Quét bằng điện thoại để mở màn hình khách của bàn đó. Đơn sẽ hiện ngay ở đây.';
 
   @override
   String soldOutItems(String names) {
@@ -163,4 +161,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get loginFailed => 'Không đăng nhập được';
+
+  @override
+  String get reconnecting => 'Mất kết nối đơn trực tiếp. Đang kết nối lại…';
+
+  @override
+  String get sessionExpired => 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại';
+
+  @override
+  String get actionFailed => 'Chưa thực hiện được. Vui lòng thử lại';
 }

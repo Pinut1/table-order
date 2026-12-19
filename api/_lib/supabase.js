@@ -24,8 +24,16 @@ async function call(path, { method = 'GET', body, headers = {}, env = process.en
   } catch (e) {
     throw new DbUnavailable(`supabase: ${e.message}`);
   }
-  if (!res.ok) throw new DbUnavailable(`supabase ${method} ${path.split('?')[0]} → ${res.status}`);
-  return res.status === 204 ? null : res.json();
+  if (!res.ok) {
+    const detail = (await res.text().catch(() => '')).slice(0, 200);
+    throw new DbUnavailable(`supabase ${method} ${path.split('?')[0]} → ${res.status} ${detail}`);
+  }
+  if (res.status === 204) return null;
+  try {
+    return await res.json();
+  } catch {
+    throw new DbUnavailable(`supabase ${method} ${path.split('?')[0]} → invalid JSON`);
+  }
 }
 
 export const rpc = (fn, args, deps) => call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: args, ...deps });
@@ -36,18 +44,23 @@ export const remove = (pathWithQuery, deps) =>
   call(`/rest/v1/${pathWithQuery}`, { method: 'DELETE', headers: { prefer: 'return=minimal' }, ...deps });
 
 /// 사장님 로그인 토큰(JWT) → 사용자. 위조·만료 토큰이면 null.
+/// Supabase Auth가 죽었거나 응답이 없으면 "로그인 안 됨"(401)이 아니라 장애(503)로 구분한다.
 export async function userFromJwt(jwt, { env = process.env, fetchImpl = fetch } = {}) {
   if (!jwt) return null;
   const { url, key } = config(env);
+  let res;
   try {
-    const res = await fetchImpl(`${url}/auth/v1/user`, {
-      headers: { apikey: key, authorization: `Bearer ${jwt}` },
+    res = await fetchImpl(`${url}/auth/v1/user`, {
+      // 사용자 토큰 확인에는 공개 anon 키면 충분하다 (service role 키를 필요 이상으로 보내지 않음)
+      headers: { apikey: env.SUPABASE_ANON_KEY || key, authorization: `Bearer ${jwt}` },
       signal: AbortSignal.timeout(10_000),
     });
-    return res.ok ? await res.json() : null;
-  } catch {
-    return null;
+  } catch (e) {
+    throw new DbUnavailable(`auth: ${e.message}`);
   }
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new DbUnavailable(`auth → ${res.status}`);
+  return res.json();
 }
 
 /// 이 사용자가 사장님으로 등록된 매장 id (없으면 null)

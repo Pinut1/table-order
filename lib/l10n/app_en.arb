@@ -47,5 +47,8 @@
   "tableQr": "Table QR",
   "tableQrHint": "Scan with a phone to open that table's customer screen. Orders show up here right away.",
   "soldOutItems": "Sold out: {names}",
-  "loginFailed": "Couldn't log in"
+  "loginFailed": "Couldn't log in",
+  "reconnecting": "Lost the live order connection. Reconnecting…",
+  "sessionExpired": "Your login expired. Please log in again",
+  "actionFailed": "That didn't go through. Please try again"
 }

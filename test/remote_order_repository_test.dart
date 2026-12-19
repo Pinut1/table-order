@@ -110,4 +110,11 @@ void main() {
     expect(o.lines.single.itemId, 'cola');
     expect(o.createdAt.isUtc, isFalse); // 화면에는 기기 시간대로
   });
+
+  test('상태 조회: 404(지워진 주문)는 null, 서버 오류는 예외 — 잠깐 실패와 "없어짐"을 구분', () async {
+    final gone = _repo(MockClient((_) async => http.Response('{}', 404)));
+    expect(await gone.refresh(Order.fromServer(_orderJson, token: 'tok-1')), isNull);
+    final down = _repo(MockClient((_) async => http.Response('{}', 503)));
+    expect(() => down.refresh(Order.fromServer(_orderJson, token: 'tok-1')), throwsException);
+  });
 }

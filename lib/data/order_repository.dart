@@ -21,7 +21,8 @@ abstract class OrderRepository {
 
   Future<void> clear();
 
-  /// 손님이 자기 주문의 지금 상태를 다시 읽는다 (서버 주문이면 token으로)
+  /// 손님이 자기 주문의 지금 상태를 다시 읽는다 (서버 주문이면 token으로).
+  /// null = 주문이 없어짐(지워짐). 예외 = 잠깐 실패(다음에 다시).
   Future<Order?> refresh(Order mine);
 
   /// 사장님 화면을 볼 수 있는지 (로컬 데모는 항상 true, 서버 모드는 로그인해야 true)
@@ -30,6 +31,11 @@ abstract class OrderRepository {
   Future<void> signInDemoOwner();
 
   Future<void> signOut();
+}
+
+/// 사장님 로그인이 만료·취소됨 (공개 데모라 누군가 전체 로그아웃을 했을 수도 있다) → 다시 로그인
+class OwnerSessionExpired implements Exception {
+  const OwnerSessionExpired();
 }
 
 /// 서버가 주문을 거절한 이유 (품절·같은 키 다른 내용·모르는 메뉴)

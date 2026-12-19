@@ -26,7 +26,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final menu = ref.watch(menuProvider).value;
     final lang = ref.watch(langProvider);
     final linkTable = ref.watch(tableFromLinkProvider);
-    final customerOnly = linkTable != null; // QR로 들어온 손님에게는 사장님 화면을 보여 주지 않는다
+    final customerOnly = ref.watch(customerOnlyProvider); // QR로 들어온 손님에게는 사장님 화면을 보여 주지 않는다
     final waiting = customerOnly
         ? 0
         : ref.watch(ordersProvider).value?.where((o) => o.status != OrderStatus.served).length ?? 0;

@@ -31,10 +31,10 @@ function fakeSupabase(routes) {
     for (const [match, reply] of routes) {
       if (match(call)) {
         const { status = 200, json } = typeof reply === 'function' ? reply(call) : reply;
-        return { ok: status < 400, status, json: async () => json };
+        return { ok: status < 400, status, json: async () => json, text: async () => JSON.stringify(json ?? '') };
       }
     }
-    return { ok: false, status: 404, json: async () => ({}) };
+    return { ok: false, status: 404, json: async () => ({}), text: async () => '' };
   };
   return { fetchImpl, calls };
 }
@@ -222,4 +222,92 @@ test('demo-login: 설정이 없거나 로그인 실패면 503, GET 405, 1분 5�
   const codes = [];
   for (let i = 0; i < 6; i++) { const r = mockRes(); await demoLogin(same, r, { env: {} }); codes.push(r.statusCode); }
   assert.deepEqual(codes, [503, 503, 503, 503, 503, 429]);
+});
+
+// ---- Phase 2 구현 검토 반영 ----
+test('POST 응답도 캐시 금지 (orderToken이 들어 있다)', async () => {
+  const sb = fakeSupabase([[() => true, { json: { status: 'created', order: dbOrder, order_token: TOKEN } }]]);
+  const res = mockRes();
+  await orders(req({ method: 'POST', body: validBody() }), res, { env, fetchImpl: sb.fetchImpl });
+  assert.equal(res.headers['Cache-Control'], 'no-store');
+});
+
+test('총 수량 100개 초과는 DB에 가기 전에 400', async () => {
+  const sb = fakeSupabase([]);
+  const res = mockRes();
+  const items = [{ itemId: 'cola', qty: 50 }, { itemId: 'sikhye', qty: 50 }, { itemId: 'omija', qty: 1 }];
+  await orders(req({ method: 'POST', body: { ...validBody(), items } }), res, { env, fetchImpl: sb.fetchImpl });
+  assert.equal(res.statusCode, 400);
+  assert.equal(sb.calls.length, 0);
+});
+
+test('깨진 JSON 본문은 400 (Vercel은 req.body를 읽을 때 SyntaxError)', async () => {
+  const res = mockRes();
+  const bad = { method: 'POST', headers: { 'x-real-ip': '10.77.0.1' }, get body() { throw new SyntaxError('Unexpected token'); } };
+  await orders(bad, res, { env });
+  assert.equal(res.statusCode, 400);
+  assert.equal(res.body.error, 'invalid_json');
+});
+
+test('매장 설정 오류(unknown_store)는 손님 탓이 아니므로 503', async () => {
+  const sb = fakeSupabase([[() => true, { json: { error: 'unknown_store' } }]]);
+  const res = mockRes();
+  await orders(req({ method: 'POST', body: validBody() }), res, { env, fetchImpl: sb.fetchImpl });
+  assert.equal(res.statusCode, 503);
+});
+
+test('Supabase Auth가 죽으면 401이 아니라 503', async () => {
+  const sb = fakeSupabase([[(c) => c.path === '/auth/v1/user', { status: 502, json: {} }]]);
+  const res = mockRes();
+  await orders({ method: 'PATCH', headers: { authorization: 'Bearer good-jwt', 'x-real-ip': '10.78.0.1' }, query: { id: ORDER_ID }, body: { from: 'received' } },
+    res, { env, fetchImpl: sb.fetchImpl });
+  assert.equal(res.statusCode, 503);
+});
+
+test('DELETE는 IP당 1분 5회까지', async () => {
+  const sb = fakeSupabase(ownerRoutes([[(c) => c.method === 'DELETE', { status: 204, json: null }]]));
+  const codes = [];
+  for (let i = 0; i < 6; i++) {
+    const res = mockRes();
+    await orders({ method: 'DELETE', headers: { authorization: 'Bearer good-jwt', 'x-real-ip': '10.79.0.1' } }, res, { env, fetchImpl: sb.fetchImpl });
+    codes.push(res.statusCode);
+  }
+  assert.deepEqual(codes, [204, 204, 204, 204, 204, 429]);
+});
+
+test('demo-login: 로그인 전에 데모 계정 user_metadata를 비운다 (큰 값으로 토큰을 망가뜨리는 공격 방지)', async () => {
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url, method: init.method ?? 'GET', body: init.body });
+    if (url.includes('/admin/users?')) return { ok: true, status: 200, json: async () => ({ users: [{ id: 'u1', email: 'demo@x.dev', user_metadata: { junk: 'x'.repeat(20000) } }] }) };
+    if (url.includes('/admin/users/u1')) return { ok: true, status: 200, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => ({ access_token: 'at', refresh_token: 'rt', expires_in: 3600 }) };
+  };
+  const denv = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_ANON_KEY: 'anon', SUPABASE_SERVICE_ROLE_KEY: 'service',
+    DEMO_OWNER_EMAIL: 'demo@x.dev', DEMO_OWNER_PASSWORD: 'pw' };
+  const res = mockRes();
+  await demoLogin({ method: 'POST', headers: { 'x-real-ip': '10.80.0.1' } }, res, { env: denv, fetchImpl });
+  assert.equal(res.statusCode, 200);
+  const reset = calls.find((c) => c.method === 'PUT');
+  assert.deepEqual(JSON.parse(reset.body), { user_metadata: {} });
+  assert.ok(calls.indexOf(reset) < calls.findIndex((c) => c.url.includes('grant_type=password')), '비운 다음 로그인');
+});
+
+import maintenance from '../api/maintenance.js';
+
+test('maintenance: CRON_SECRET이 맞을 때만, 하루 지난 데모 주문만 지운다', async () => {
+  const sb = fakeSupabase([[(c) => c.method === 'DELETE', { status: 204, json: null }], [() => true, { json: [{ id: 'x' }] }]]);
+  const menv = { ...env, CRON_SECRET: 'cron-secret-123' };
+  const denied = mockRes();
+  await maintenance({ headers: { authorization: 'Bearer wrong-secret-12' } }, denied, { env: menv, fetchImpl: sb.fetchImpl });
+  assert.equal(denied.statusCode, 401);
+  const noSecret = mockRes();
+  await maintenance({ headers: { authorization: 'Bearer undefined' } }, noSecret, { env, fetchImpl: sb.fetchImpl });
+  assert.equal(noSecret.statusCode, 401);
+  assert.equal(sb.calls.length, 0);
+  const ok = mockRes();
+  await maintenance({ headers: { authorization: 'Bearer cron-secret-123' } }, ok, { env: menv, fetchImpl: sb.fetchImpl });
+  assert.equal(ok.statusCode, 200);
+  const del = sb.calls.find((c) => c.method === 'DELETE');
+  assert.match(decodeURIComponent(del.query), /store_id=eq\.hankki&created_at=lt\.\d{4}-/);
 });

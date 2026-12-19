@@ -468,4 +468,37 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('늦게 온 한국어 답'), findsNothing);
   });
+
+  testWidgets('손님 "내 주문": 지워진 주문(조회 결과 없음)은 목록에서 빠진다', (tester) async {
+    final repo = await pumpApp(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    container.read(cartProvider.notifier).add('cola');
+    final placed = await drive(tester, container.read(checkoutProvider.notifier).submit());
+    expect(container.read(myOrdersProvider).single.id, placed!.id);
+    await drive(tester, repo.clear()); // 데모 초기화
+    await drive(tester, container.read(myOrdersProvider.notifier).refreshNow());
+    expect(container.read(myOrdersProvider), isEmpty);
+  });
+
+  testWidgets('서버가 conflict(같은 키·다른 내용)로 거절하면 다음 주문은 새 키', (tester) async {
+    late ConflictRepo repo;
+    await pumpApp(tester, repoBuilder: (prefs) => repo = ConflictRepo(prefs));
+    final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+    container.read(cartProvider.notifier).add('cola');
+    final checkout = container.read(checkoutProvider.notifier);
+    final before = checkout.currentKey;
+    expect(await drive(tester, checkout.submit()), isNull);
+    expect(repo.calls, 1);
+    expect(checkout.currentKey, isNot(before));
+  });
+}
+
+class ConflictRepo extends LocalOrderRepository {
+  ConflictRepo(super.prefs) : super(latency: Duration.zero);
+  int calls = 0;
+  @override
+  Future<Order> submit({required String idempotencyKey, required int table, required List<OrderLine> lines}) async {
+    calls++;
+    throw const OrderRejected('conflict');
+  }
 }

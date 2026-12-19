@@ -47,5 +47,8 @@
   "tableQr": "Mã QR bàn",
   "tableQrHint": "Quét bằng điện thoại để mở màn hình khách của bàn đó. Đơn sẽ hiện ngay ở đây.",
   "soldOutItems": "Hết món: {names}",
-  "loginFailed": "Không đăng nhập được"
+  "loginFailed": "Không đăng nhập được",
+  "reconnecting": "Mất kết nối đơn trực tiếp. Đang kết nối lại…",
+  "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại",
+  "actionFailed": "Chưa thực hiện được. Vui lòng thử lại"
 }

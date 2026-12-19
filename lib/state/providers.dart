@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../data/order_repository.dart';
+
 import '../models/menu.dart';
 import '../models/order.dart';
 import '../services/ai_api.dart';
@@ -43,6 +44,9 @@ final tableFromLinkProvider = Provider<int?>((ref) {
   final t = int.tryParse(Uri.base.queryParameters['table'] ?? '');
   return t != null && t >= 1 && t <= 99 ? t : null;
 });
+
+/// 링크에 table이 있으면 (값이 이상해도) 손님 전용 화면 — 잘못된 QR로 사장님 화면이 열리지 않게
+final customerOnlyProvider = Provider<bool>((ref) => Uri.base.queryParameters.containsKey('table'));
 
 /// AI 번역 재시도 횟수 (언어별). 성공하면 0으로.
 final _translateRetries = <String, int>{};
@@ -173,8 +177,9 @@ class CheckoutNotifier extends Notifier<AsyncValue<Order?>> {
       return order;
     } catch (e, st) {
       if (!ref.mounted) return null;
-      // 같은 장바구니로 다시 누르면 같은 키(= 같은 주문), 보내는 동안 장바구니가 바뀌었으면 새 주문이므로 새 키
-      if (_changedWhileSending) _key = _uuid.v4();
+      // 같은 장바구니로 다시 누르면 같은 키(= 같은 주문), 보내는 동안 장바구니가 바뀌었으면 새 주문이므로 새 키.
+      // 서버가 "같은 키·다른 내용"(conflict)이라고 하면 이 키는 더 못 쓰므로 새 키.
+      if (_changedWhileSending || (e is OrderRejected && e.reason == 'conflict')) _key = _uuid.v4();
       state = AsyncError(e, st);
       return null;
     }
@@ -207,7 +212,10 @@ class MyOrdersNotifier extends Notifier<List<Order>> {
     _timer ??= Timer.periodic(const Duration(seconds: 5), (_) => refreshNow());
   }
 
+  bool _refreshing = false;
+
   Future<void> refreshNow() async {
+    if (_refreshing) return; // 응답이 5초보다 늦으면 겹쳐서 부르지 않게
     final repo = ref.read(orderRepositoryProvider);
     final pending = state.where((o) => o.status != OrderStatus.served).toList();
     if (pending.isEmpty) {
@@ -215,12 +223,24 @@ class MyOrdersNotifier extends Notifier<List<Order>> {
       _timer = null;
       return;
     }
-    for (final mine in pending) {
-      final fresh = await repo.refresh(mine).catchError((Object _) => null);
-      if (!ref.mounted) return;
-      if (fresh != null && fresh.status != mine.status) {
-        state = [for (final o in state) o.id == fresh.id ? fresh : o];
+    _refreshing = true;
+    try {
+      for (final mine in pending) {
+        Order? fresh;
+        try {
+          fresh = await repo.refresh(mine);
+        } catch (_) {
+          continue; // 잠깐 실패 → 다음 차례에 다시
+        }
+        if (!ref.mounted) return;
+        if (fresh == null) {
+          state = state.where((o) => o.id != mine.id).toList(); // 지워진 주문은 목록에서 빼고 더 묻지 않는다
+        } else if (fresh.status != mine.status) {
+          state = [for (final o in state) o.id == fresh.id ? fresh : o];
+        }
       }
+    } finally {
+      _refreshing = false;
     }
   }
 }

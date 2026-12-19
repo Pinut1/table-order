@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../l10n/app_localizations.dart';
+import '../data/order_repository.dart';
 import '../data/remote_order_repository.dart';
 import '../models/order.dart';
 import '../state/providers.dart';
@@ -97,7 +98,8 @@ class _OwnerBoard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = AppLocalizations.of(context);
     final lang = ref.watch(langProvider);
-    final orders = ref.watch(ordersProvider).value ?? const <Order>[];
+    final ordersAsync = ref.watch(ordersProvider);
+    final orders = ordersAsync.value ?? const <Order>[]; // 연결이 끊겨도 마지막 목록은 계속 보여 준다
     final now = DateTime.now();
     final today = orders
         .where((o) => o.createdAt.year == now.year && o.createdAt.month == now.month && o.createdAt.day == now.day)
@@ -129,6 +131,16 @@ class _OwnerBoard extends ConsumerWidget {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (ordersAsync.hasError)
+              Card(
+                key: const Key('owner-offline'),
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: ListTile(
+                  leading: const Icon(Icons.wifi_off),
+                  title: Text(t.reconnecting),
+                  trailing: TextButton(onPressed: () => ref.invalidate(ordersProvider), child: Text(t.retry)),
+                ),
+              ),
             Row(
               children: [
                 Expanded(
@@ -158,7 +170,9 @@ class _OwnerBoard extends ConsumerWidget {
                               ],
                             ),
                           );
-                          if (ok == true) await ref.read(orderRepositoryProvider).clear();
+                          if (ok == true && context.mounted) {
+                            await runOwnerAction(context, ref, () => ref.read(orderRepositoryProvider).clear());
+                          }
                         },
                 ),
               ],
@@ -201,12 +215,40 @@ class _OwnerBoard extends ConsumerWidget {
   }
 }
 
-class _OrderCard extends ConsumerWidget {
+/// 사장님 버튼 동작 공통 처리: 실패하면 알려 주고, 로그인이 끊겼으면 로그인 화면으로 돌려보낸다
+Future<void> runOwnerAction(BuildContext context, WidgetRef ref, Future<void> Function() action) async {
+  final t = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await action();
+  } on OwnerSessionExpired {
+    await ref.read(orderRepositoryProvider).signOut();
+    if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(t.sessionExpired)));
+  } catch (_) {
+    if (messenger.mounted) messenger.showSnackBar(SnackBar(content: Text(t.actionFailed)));
+  }
+}
+
+class _OrderCard extends ConsumerStatefulWidget {
   const _OrderCard({required this.order});
   final Order order;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_OrderCard> createState() => _OrderCardState();
+}
+
+class _OrderCardState extends ConsumerState<_OrderCard> {
+  bool _busy = false; // 응답 오기 전에 또 누르지 않게
+
+  Future<void> _advance() async {
+    setState(() => _busy = true);
+    await runOwnerAction(context, ref, () => ref.read(orderRepositoryProvider).advance(widget.order.id));
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = widget.order;
     final t = AppLocalizations.of(context);
     final lang = ref.watch(langProvider);
     final theme = Theme.of(context);
@@ -241,7 +283,7 @@ class _OrderCard extends ConsumerWidget {
                 if (action != null)
                   FilledButton.tonal(
                     key: Key('advance-${order.id}'),
-                    onPressed: () => ref.read(orderRepositoryProvider).advance(order.id),
+                    onPressed: _busy ? null : _advance,
                     child: Text(action),
                   ),
               ],
